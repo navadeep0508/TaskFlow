@@ -32,10 +32,14 @@ class BaseConfig:
 
     # AI provider (provider-independent configuration)
     AI_PROVIDER = os.getenv("AI_PROVIDER", "openrouter").strip().lower()
-    AI_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
+    AI_API_KEY = (
+        os.getenv("AI_API_KEY", "").strip()
+        or os.getenv("NVIDIA_API_KEY", "").strip()
+        or os.getenv("OPENROUTER_API_KEY", "").strip()
+    )
     AI_MODEL = os.getenv("AI_MODEL", "openai/gpt-4o-mini").strip()
     AI_BASE_URL = os.getenv("AI_BASE_URL", "https://openrouter.ai/api/v1").strip()
-    AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "30"))
+    AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "60"))
     AI_MAX_RETRIES = int(os.getenv("AI_MAX_RETRIES", "2"))
     AI_RATE_LIMIT_PER_HOUR = int(os.getenv("AI_RATE_LIMIT_PER_HOUR", "30"))
 

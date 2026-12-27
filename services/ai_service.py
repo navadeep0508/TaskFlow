@@ -111,6 +111,9 @@ class AIService:
         }
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
+        if self.provider == "nvidia":
+            # Nemotron reasoning models spend max_tokens inside reasoning_content unless disabled.
+            kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
         last_error = None
         for attempt in range(self.max_retries + 1):
             try:
