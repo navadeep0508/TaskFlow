@@ -1,0 +1,28 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon %}
+{% block shell %}
+<div class="auth-shell">
+  <aside class="auth-aside">
+    <a class="brand" href="{{ url_for('home') }}">
+      <span class="brand-mark">TF</span>
+      <span>{{ app_name }}</span>
+    </a>
+    <div>
+      <h1>Keep every project legible from draft to ship</h1>
+      <p>Plan milestones, run sprint boards, track hours, and inspect team workload inside one quiet workspace.</p>
+      <ul class="points">
+        <li>{{ icon('check', 'icon-sm') }}<span>Board, list, table, calendar, and timeline views</span></li>
+        <li>{{ icon('check', 'icon-sm') }}<span>Role-based permissions and custom workflows</span></li>
+        <li>{{ icon('check', 'icon-sm') }}<span>Time entries, capacity tracking, and audit history</span></li>
+      </ul>
+    </div>
+    <p class="xsmall" style="margin: 0; color: rgba(244,243,238,0.62);">{{ app_name }} &copy; {{ current_year }}</p>
+  </aside>
+
+  <main id="main-content" class="auth-main">
+    <div class="auth-card">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header %}
+{% block title %}Timeline · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'timeline') }}
+
+<div class="timeline">
+  <div class="timeline-row" style="min-height: 32px;">
+    <div class="timeline-label muted xsmall" style="background: var(--panel);">Task</div>
+    <div class="timeline-scale">
+      {% for m in months %}
+      <div class="timeline-month" style="left: {{ m.left }}%; width: {{ m.width }}%;">{{ m.label }}</div>
+      {% endfor %}
+      {% if today_left is not none %}
+      <div class="timeline-today" style="left: {{ today_left }}%;"></div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% for row in rows %}
+  <div class="timeline-row">
+    <div class="timeline-label">
+      <span class="mono xsmall muted">{{ row.task.identifier }}</span>
+      <span class="truncate">{{ row.task.title }}</span>
+    </div>
+    <div class="timeline-track">
+      {% if today_left is not none %}
+      <div class="timeline-today" style="left: {{ today_left }}%;"></div>
+      {% endif %}
+      <a class="timeline-bar {{ 'done' if row.task.is_done else ('overdue' if row.task.is_overdue else '') }}"
+         href="{{ url_for('project.board', project_id=project.id, task=row.task.id) }}"
+         data-task-open="{{ row.task.id }}"
+         style="left: {{ row.left }}%; width: {{ row.width }}%;">
+        {{ row.task.title }}
+      </a>
+    </div>
+  </div>
+  {% else %}
+  <div style="padding: 32px; text-align: center;" class="muted small">No scheduled tasks with start or due dates yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

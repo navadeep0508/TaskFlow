@@ -1,0 +1,20 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Choose new password · {{ app_name }}{% endblock %}
+{% block content %}
+<h2>Choose a new password</h2>
+<p class="lede">Enter and confirm your new account password.</p>
+<div class="form-panel">
+  <form method="post" action="{{ url_for('auth.reset_password', token=token) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="password">New password</label>
+      <input id="password" type="password" name="password" minlength="8" required autofocus>
+    </div>
+    <div class="field">
+      <label for="confirm_password">Confirm password</label>
+      <input id="confirm_password" type="password" name="confirm_password" minlength="8" required>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Update password</button>
+  </form>
+</div>
+{% endblock %}

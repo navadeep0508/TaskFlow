@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% block title %}Time tracker · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Time tracker</h1>
+    <p class="lede">Log hours against projects and tasks for the week of {{ week_start.strftime('%b %d') }}.</p>
+  </div>
+</div>
+
+{% if running %}
+<div class="inline-note warn mb-3 between">
+  <span>Timer running: <strong>{{ running.description or (running.task.title if running.task else 'Untitled entry') }}</strong></span>
+  <form method="post" action="{{ url_for('time.timer_stop', entry_id=running.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm btn-danger-solid">Stop timer</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h3>Recent entries</h3></div>
+    <div class="panel-body flush">
+      {% if entries %}
+      <table class="table">
+        <thead><tr><th>Date</th><th>Description</th><th>Project</th><th class="num">Duration</th><th></th></tr></thead>
+        <tbody>
+          {% for entry in entries %}
+          <tr>
+            <td class="mono xsmall muted">{{ entry.started_at.strftime('%Y-%m-%d') if entry.started_at else '—' }}</td>
+            <td class="cell-title">{{ entry.description or (entry.task.title if entry.task else 'Work entry') }}</td>
+            <td class="muted">{{ entry.project.title if entry.project else '—' }}</td>
+            <td class="num">{{ entry.duration_minutes|hours if entry.duration_minutes is not none else '—' }}</td>
+            <td class="num">
+              <form method="post" action="{{ url_for('time.entry_delete', entry_id=entry.id) }}" data-confirm="Delete this time entry?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-ghost btn-sm text-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="panel-body"><p class="small muted" style="margin: 0;">No time entries recorded this week.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>Log time</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('time.manual_entry') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="tl-proj">Project</label>
+          <select id="tl-proj" name="project_id" required>
+            {% for p in projects %}
+            <option value="{{ p.id }}">{{ p.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="tl-desc">What did you work on</label>
+          <input id="tl-desc" type="text" name="description" placeholder="Task or note">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="tl-date">Date</label>
+            <input id="tl-date" type="date" name="date" value="{{ today.isoformat() }}">
+          </div>
+          <div class="field">
+            <label for="tl-hours">Hours</label>
+            <input id="tl-hours" type="number" name="hours" min="0.1" step="0.25" value="1" required>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Log entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

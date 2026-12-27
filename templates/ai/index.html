@@ -1,0 +1,87 @@
+{% extends "layouts/app.html" %}
+{% block title %}Planning assistant · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Planning assistant</h1>
+    <p class="lede">Draft structured project plans, review every task, and save only what you approve.</p>
+  </div>
+  {% if ai_configured %}
+  <span class="badge badge-moss">{{ ai_provider }} · {{ ai_model }}</span>
+  {% else %}
+  <span class="badge badge-amber">Not configured</span>
+  {% endif %}
+</div>
+
+{% if not ai_configured %}
+<div class="inline-note warn mb-3">
+  Set <code>OPENROUTER_API_KEY</code> in your environment to enable live plan generation.
+</div>
+{% endif %}
+
+<div class="panel section">
+  <div class="panel-head"><h3>Generate project plan</h3></div>
+  <div class="panel-body">
+    <form id="ai-plan-form">
+      <div class="field-row">
+        <div class="field">
+          <label for="ai-proj">Target project (optional)</label>
+          <select id="ai-proj" name="project_id">
+            <option value="">Create new project</option>
+            {% for p in projects %}
+            <option value="{{ p.id }}">{{ p.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="ai-title">Plan title</label>
+          <input id="ai-title" type="text" name="title" placeholder="Mobile onboarding refresh">
+        </div>
+        <div class="field">
+          <label for="ai-due">Deadline</label>
+          <input id="ai-due" type="date" name="deadline">
+        </div>
+      </div>
+      <div class="field mt-3">
+        <label for="ai-desc">Goal and scope</label>
+        <textarea id="ai-desc" name="description" rows="3" placeholder="Describe the deliverables, constraints, and key milestones"></textarea>
+      </div>
+      <div class="field">
+        <label for="ai-ctx">Additional context</label>
+        <input id="ai-ctx" type="text" name="context" placeholder="Team velocity, dependencies, release window">
+      </div>
+      <div class="form-actions">
+        <button type="button" id="ai-plan-generate" class="btn btn-primary" {{ 'disabled' if not ai_configured else '' }}>Generate draft plan</button>
+        <button type="button" id="ai-plan-save" class="btn btn-dark" hidden>Confirm and save tasks</button>
+      </div>
+    </form>
+    <div id="ai-plan-status" class="inline-note mt-3" hidden></div>
+    <div id="ai-plan-preview" class="ai-preview mt-3" hidden></div>
+  </div>
+</div>
+
+<div class="assistant-grid">
+  <div class="assistant-card">
+    <h3>Ask the workspace</h3>
+    <p>Query open tasks, overdue work, and project status.</p>
+    <div class="field">
+      <input type="text" data-ai-field="question" placeholder="What is blocking release this week">
+    </div>
+    <button type="button" class="btn btn-sm" data-ai-tool data-ai-url="{{ url_for('ai_planning.ask') }}" {{ 'disabled' if not ai_configured else '' }}>Ask</button>
+    <div class="result-box" hidden></div>
+  </div>
+  <div class="assistant-card">
+    <h3>Weekly report</h3>
+    <p>Draft a concise status summary from recent activity.</p>
+    <button type="button" class="btn btn-sm" data-ai-tool data-ai-url="{{ url_for('ai_planning.weekly_report') }}" {{ 'disabled' if not ai_configured else '' }}>Draft summary</button>
+    <div class="result-box" hidden></div>
+  </div>
+  <div class="assistant-card">
+    <h3>Workload check</h3>
+    <p>Flag imbalanced estimates across workspace members.</p>
+    <button type="button" class="btn btn-sm" data-ai-tool data-ai-url="{{ url_for('ai_planning.workload_advice') }}" {{ 'disabled' if not ai_configured else '' }}>Analyze workload</button>
+    <div class="result-box" hidden></div>
+  </div>
+</div>
+{% endblock %}

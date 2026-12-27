@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, icon %}
+{% block title %}Calendar · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'calendar') }}
+
+<div class="between mb-3">
+  <h2>{{ month_name }} {{ year }}</h2>
+  <div class="row-sm">
+    <a class="btn btn-sm" href="{{ url_for('project.calendar', project_id=project.id, year=prev_year, month=prev_month) }}">{{ icon('chevron-left', 'icon-sm') }}<span>Previous</span></a>
+    <a class="btn btn-sm" href="{{ url_for('project.calendar', project_id=project.id, year=next_year, month=next_month) }}"><span>Next</span>{{ icon('chevron-right', 'icon-sm') }}</a>
+  </div>
+</div>
+
+<div class="cal-grid">
+  {% for dow in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+  <div class="cal-dow">{{ dow }}</div>
+  {% endfor %}
+  {% for week in weeks %}
+    {% for day in week %}
+    <div class="cal-cell {{ 'other-month' if day.month != month else '' }} {{ 'today' if day == today else '' }}">
+      <span class="cal-daynum">{{ day.day }}</span>
+      {% for task in tasks_by_day.get(day, []) %}
+      <a class="cal-task {{ 'overdue' if task.is_overdue else '' }}" href="{{ url_for('project.board', project_id=project.id, task=task.id) }}" data-task-open="{{ task.id }}" title="{{ task.title }}">{{ task.title }}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  {% endfor %}
+</div>
+{% endblock %}

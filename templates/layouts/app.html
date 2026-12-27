@@ -1,0 +1,186 @@
+{% extends "layouts/base.html" %}
+{% from "components/macros.html" import icon, avatar %}
+
+{% block shell %}
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Workspace navigation">
+    <div class="sidebar-head">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark">TF</span>
+        <span>{{ app_name }}</span>
+      </a>
+      <button type="button" class="icon-btn" id="sidebar-collapse" aria-label="Toggle sidebar" aria-expanded="true">
+        {{ icon('sidebar') }}
+      </button>
+    </div>
+
+    {% if current_workspace %}
+    <details class="ws-switcher">
+      <summary>
+        <span class="ws-dot"></span>
+        <span class="truncate grow">{{ current_workspace.name }}</span>
+        {{ icon('chevron-down', 'icon-sm muted') }}
+      </summary>
+      <div class="ws-menu">
+        {% for ws in workspaces %}
+          <form method="post" action="{{ url_for('workspace.switch_workspace', workspace_id=ws.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ 'current' if ws.id == current_workspace.id else '' }}">
+              <span class="ws-dot"></span>
+              <span class="truncate">{{ ws.name }}</span>
+            </button>
+          </form>
+        {% endfor %}
+        <a class="ws-new" href="{{ url_for('onboarding.index') }}">Create workspace</a>
+      </div>
+    </details>
+    {% endif %}
+
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-title">Overview</div>
+        <a class="nav-link {{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}">
+          {{ icon('home') }}<span>Dashboard</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'collab.my_tasks' else '' }}" href="{{ url_for('collab.my_tasks') }}">
+          {{ icon('check-square') }}<span>My tasks</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('project.') else '' }}" href="{{ url_for('project.projects') }}">
+          {{ icon('folder') }}<span>Projects</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'planning.goals' else '' }}" href="{{ url_for('planning.goals') }}">
+          {{ icon('target') }}<span>Goals</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-title">Tracking</div>
+        <a class="nav-link {{ 'active' if request.endpoint == 'time.tracker' else '' }}" href="{{ url_for('time.tracker') }}">
+          {{ icon('clock') }}<span>Time tracker</span>
+        </a>
+        {% if can('report.view') %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'time.workload' else '' }}" href="{{ url_for('time.workload') }}">
+          {{ icon('users') }}<span>Workload</span>
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'time.reports' else '' }}" href="{{ url_for('time.reports') }}">
+          {{ icon('bar-chart') }}<span>Reports</span>
+        </a>
+        {% endif %}
+        {% if can('ai.use') %}
+        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('ai_planning.') else '' }}" href="{{ url_for('ai_planning.index') }}">
+          {{ icon('cpu') }}<span>Planning assistant</span>
+        </a>
+        {% endif %}
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-title">Workspace</div>
+        <a class="nav-link {{ 'active' if request.endpoint == 'workspace.members' else '' }}" href="{{ url_for('workspace.members') }}">
+          {{ icon('users') }}<span>Members</span>
+        </a>
+        {% if can('workspace.teams.manage') %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'workspace.teams' else '' }}" href="{{ url_for('workspace.teams') }}">
+          {{ icon('building') }}<span>Teams</span>
+        </a>
+        {% endif %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'workspace.activity' else '' }}" href="{{ url_for('workspace.activity') }}">
+          {{ icon('activity') }}<span>Activity</span>
+        </a>
+        {% if can('workspace.settings.manage') %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'workspace.settings' else '' }}" href="{{ url_for('workspace.settings') }}">
+          {{ icon('settings') }}<span>Settings</span>
+        </a>
+        {% endif %}
+      </div>
+
+      {% if can('workspace.members.manage') or can('workspace.workflows.manage') or can('workspace.audit.view') %}
+      <div class="nav-group">
+        <div class="nav-title">Administration</div>
+        {% if can('workspace.members.manage') %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.permissions' else '' }}" href="{{ url_for('admin.permissions') }}">
+          {{ icon('shield') }}<span>Permissions</span>
+        </a>
+        {% endif %}
+        {% if can('workspace.workflows.manage') %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.workflows' else '' }}" href="{{ url_for('admin.workflows') }}">
+          {{ icon('git-branch') }}<span>Workflows</span>
+        </a>
+        {% endif %}
+        {% if can('workspace.audit.view') %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.audit_logs' else '' }}" href="{{ url_for('admin.audit_logs') }}">
+          {{ icon('file-text') }}<span>Audit logs</span>
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-foot">
+      {{ avatar(current_user) }}
+      <div class="who">
+        <strong>{{ current_user.name }}</strong>
+        <span>{{ membership.role|replace('_', ' ')|capitalize if membership else 'Member' }}</span>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="icon-btn" title="Sign out" aria-label="Sign out">{{ icon('log-out') }}</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button type="button" class="icon-btn" id="sidebar-toggle" aria-label="Open navigation">
+        {{ icon('menu') }}
+      </button>
+
+      <form class="topbar-search" method="get" action="{{ url_for('collab.search') }}">
+        {{ icon('search', 'icon-sm') }}
+        <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search tasks and projects" aria-label="Search">
+        <span class="kbd">/</span>
+      </form>
+
+      <div class="topbar-spacer"></div>
+
+      {% if running_timer %}
+      <a class="timer-chip" href="{{ url_for('time.tracker') }}" title="Active timer">
+        {{ icon('clock', 'icon-sm') }}
+        <span>Timer running</span>
+      </a>
+      {% endif %}
+
+      <a class="icon-btn" href="{{ url_for('collab.notifications') }}" aria-label="Notifications">
+        {{ icon('bell') }}
+        <span class="notif-badge" id="notif-badge" {% if not unread_notifications_count %}hidden{% endif %}>{{ unread_notifications_count }}</span>
+      </a>
+
+      <details class="user-menu">
+        <summary aria-label="Account menu">
+          {{ avatar(current_user, 'sm') }}
+        </summary>
+        <div class="menu">
+          <div class="menu-head">
+            <strong>{{ current_user.name }}</strong>
+            <span>{{ current_user.email }}</span>
+          </div>
+          <a href="{{ url_for('profile.details') }}">{{ icon('user', 'icon-sm') }}<span>Profile and tokens</span></a>
+          <a href="{{ url_for('collab.notifications') }}">{{ icon('bell', 'icon-sm') }}<span>Notifications</span></a>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="danger">{{ icon('log-out', 'icon-sm') }}<span>Sign out</span></button>
+          </form>
+        </div>
+      </details>
+    </header>
+
+    <main id="main-content" class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="drawer-scrim" id="drawer-scrim"></div>
+<aside class="drawer" id="task-drawer" aria-hidden="true" aria-label="Task details"></aside>
+{% endblock %}

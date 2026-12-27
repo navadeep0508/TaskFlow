@@ -1,0 +1,94 @@
+{% extends "layouts/app.html" %}
+{% block title %}Profile · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Profile</h1>
+    <p class="lede">Account details, password, and personal API tokens.</p>
+  </div>
+</div>
+
+{% if new_api_token %}
+<div class="inline-note warn mb-3">
+  Copy your new API token now — it will not be shown again: <code class="mono" style="word-break: break-all;">{{ new_api_token }}</code>
+</div>
+{% endif %}
+
+<div class="grid-even">
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h3>Account</h3></div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('profile.update') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="pr-name">Full name</label>
+            <input id="pr-name" type="text" name="name" value="{{ current_user.name }}" required>
+          </div>
+          <div class="field">
+            <label for="pr-email">Email</label>
+            <input id="pr-email" type="email" name="email" value="{{ current_user.email }}" required>
+          </div>
+          <div class="field">
+            <label for="pr-skills">Skills</label>
+            <input id="pr-skills" type="text" name="skills" value="{{ current_user.skills or '' }}">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Save profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Password</h3></div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('profile.update_password') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="pw-cur">Current password</label>
+            <input id="pw-cur" type="password" name="current_password" required>
+          </div>
+          <div class="field">
+            <label for="pw-new">New password</label>
+            <input id="pw-new" type="password" name="new_password" minlength="8" required>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-sm">Change password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>API tokens</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('profile.create_token') }}" class="row-sm mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="name" placeholder="Token label" required style="flex: 1;">
+        <button type="submit" class="btn btn-primary btn-sm">Create token</button>
+      </form>
+      {% if tokens %}
+      <ul class="subtasks">
+        {% for t in tokens %}
+        <li class="between">
+          <div>
+            <strong class="small" style="font-weight: 500;">{{ t.name }}</strong>
+            <div class="mono xsmall muted">{{ t.token_prefix }}…</div>
+          </div>
+          <form method="post" action="{{ url_for('profile.revoke_token', token_id=t.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm text-danger">Revoke</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="small muted" style="margin: 0;">No active API tokens.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

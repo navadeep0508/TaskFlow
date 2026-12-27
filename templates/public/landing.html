@@ -1,0 +1,81 @@
+{% extends "layouts/public.html" %}
+{% block title %}{{ app_name }} · Quiet project tracking for small teams{% endblock %}
+
+{% block content %}
+<div class="public-wrap">
+  <section class="hero">
+    <div>
+      <h1>Project planning built for teams that read before they scroll</h1>
+      <p class="lede">TaskFlow puts boards, timelines, sprints, time tracking, and permissions in one calm workspace without noise or clutter.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Start a workspace</a>
+        <a class="btn btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-label="TaskFlow board preview">
+      <div class="hero-art-bar">
+        <span class="mono">CORE · Release 2.4</span>
+        <span>3 columns · 6 open</span>
+      </div>
+      <div class="mini-board">
+        <div class="mini-col">
+          <strong><span>To do</span><span class="mono">2</span></strong>
+          <div class="mini-card">
+            <span class="mini-id">CORE-142</span>
+            Finalize API token scopes
+          </div>
+          <div class="mini-card">
+            <span class="mini-id">CORE-145</span>
+            Document webhook retry rules
+          </div>
+        </div>
+        <div class="mini-col">
+          <strong><span>In progress</span><span class="mono">2</span></strong>
+          <div class="mini-card">
+            <span class="mini-id">CORE-138</span>
+            Build timeline milestone markers
+          </div>
+          <div class="mini-card">
+            <span class="mini-id">CORE-139</span>
+            Refine sprint burndown query
+          </div>
+        </div>
+        <div class="mini-col">
+          <strong><span>Done</span><span class="mono">2</span></strong>
+          <div class="mini-card">
+            <span class="mini-id">CORE-131</span>
+            Audit workspace role matrix
+          </div>
+          <div class="mini-card">
+            <span class="mini-id">CORE-134</span>
+            Export weekly time summary
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="public-section">
+    <h2>One workspace for delivery and accountability</h2>
+    <div class="feature-grid">
+      <div class="feature">
+        <h3>Five views on the same tasks</h3>
+        <p>Switch between Kanban board, list, table, calendar, and timeline without duplicating updates.</p>
+      </div>
+      <div class="feature">
+        <h3>Sprints, goals, and milestones</h3>
+        <p>Link daily tasks directly to quarterly outcomes, active sprints, and release checkpoints.</p>
+      </div>
+      <div class="feature">
+        <h3>Honest workload tracking</h3>
+        <p>Compare estimated hours against logged time so overload shows up before deadlines slip.</p>
+      </div>
+      <div class="feature">
+        <h3>Granular workspace control</h3>
+        <p>Configure custom workflows, role permissions, API tokens, and immutable audit logs.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, empty_state %}
+{% block title %}Milestones · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'milestones') }}
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h3>Milestones</h3></div>
+    <div class="panel-body">
+      {% if milestones %}
+      <div class="stack">
+        {% for m in milestones %}
+        <div style="padding-bottom: 16px; border-bottom: 1px solid var(--line);">
+          <div class="between mb-2">
+            <div>
+              <strong style="font-weight: 500;">{{ m.title }}</strong>
+              {% if m.due_date %}<span class="mono xsmall {{ 'text-danger' if m.is_overdue else 'muted' }}"> · Due {{ m.due_date.strftime('%Y-%m-%d') }}</span>{% endif %}
+            </div>
+            <span class="badge {{ 'badge-moss' if m.status == 'completed' else '' }}">{{ m.status|replace('_', ' ')|capitalize }}</span>
+          </div>
+          {% if m.description %}<p class="small muted mb-2">{{ m.description }}</p>{% endif %}
+          <div class="progress-row">
+            <div class="progress-track"><div class="progress-fill" style="width: {{ m.progress_percent }}%;"></div></div>
+            <span class="pct">{{ m.progress_percent }}%</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('No milestones yet', 'Add release checkpoints to group project deliverables.', compact=True) }}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if can_manage %}
+  <div class="panel">
+    <div class="panel-head"><h3>Add milestone</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('planning.milestone_create', project_id=project.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="m-title">Title</label>
+          <input id="m-title" type="text" name="title" required>
+        </div>
+        <div class="field">
+          <label for="m-desc">Description</label>
+          <textarea id="m-desc" name="description" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="m-due">Due date</label>
+          <input id="m-due" type="date" name="due_date">
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Add milestone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

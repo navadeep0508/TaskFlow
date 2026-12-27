@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import empty_state %}
+{% block title %}Teams · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Teams</h1>
+    <p class="lede">Group workspace members for workload planning and project access.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h3>Teams</h3></div>
+    <div class="panel-body">
+      {% if teams %}
+      <div class="stack">
+        {% for team in teams %}
+        <div class="between" style="padding-bottom: 12px; border-bottom: 1px solid var(--line);">
+          <div>
+            <strong style="font-weight: 500;">{{ team.name }}</strong>
+            {% if team.description %}<p class="xsmall muted" style="margin: 2px 0 0;">{{ team.description }}</p>{% endif %}
+          </div>
+          <span class="mono xsmall muted">{{ team.memberships|length }} members</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('No teams yet', 'Create teams to organize capacity reports.', compact=True) }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>Create team</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('workspace.teams') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="t-name">Team name</label>
+          <input id="t-name" type="text" name="name" placeholder="Platform" required>
+        </div>
+        <div class="field">
+          <label for="t-desc">Description</label>
+          <textarea id="t-desc" name="description" rows="2"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Create team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

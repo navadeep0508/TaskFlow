@@ -1,0 +1,26 @@
+{% extends "layouts/base.html" %}
+{% block shell %}
+<div class="public-nav-wrap">
+  <header class="public-nav">
+    <a class="brand" href="{{ url_for('home') }}">
+      <span class="brand-mark">TF</span>
+      <span>{{ app_name }}</span>
+    </a>
+    <nav class="row" aria-label="Primary">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Create account</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main-content">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="public-footer">
+  <div class="public-wrap between">
+    <span>{{ app_name }} &copy; {{ current_year }}</span>
+    <span class="muted">Calm project delivery for small teams</span>
+  </div>
+</footer>
+{% endblock %}

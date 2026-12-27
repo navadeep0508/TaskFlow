@@ -1,0 +1,56 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header %}
+{% block title %}Time · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'time') }}
+
+<section class="metric-strip">
+  <div class="metric">
+    <div class="metric-label">Estimated</div>
+    <div class="metric-value">{{ estimate or 0 }}h</div>
+    <div class="metric-sub">All tasks</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Logged</div>
+    <div class="metric-value">{{ report.total_hours if report and report.total_hours is defined else 0 }}h</div>
+    <div class="metric-sub">Recorded entries</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Billable</div>
+    <div class="metric-value">{{ report.billable_hours if report and report.billable_hours is defined else 0 }}h</div>
+    <div class="metric-sub">Approved scope</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Entries</div>
+    <div class="metric-value">{{ report.entry_count if report and report.entry_count is defined else 0 }}</div>
+    <div class="metric-sub">Project total</div>
+  </div>
+</section>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>Time breakdown</h3>
+    <a class="btn btn-sm" href="{{ url_for('time.tracker') }}">Open tracker</a>
+  </div>
+  <div class="panel-body flush">
+    {% set rows = report.by_user if report and report.by_user is defined else [] %}
+    {% if rows %}
+    <table class="table">
+      <thead><tr><th>Member</th><th class="num">Hours</th><th class="num">Entries</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="cell-title">{{ row.name }}</td>
+          <td class="num">{{ row.hours }}h</td>
+          <td class="num">{{ row.entries }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="panel-body"><p class="small muted" style="margin: 0;">No time logged on this project yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

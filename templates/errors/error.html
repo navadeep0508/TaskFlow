@@ -1,0 +1,16 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ code }} · {{ title }} · {{ app_name }}{% endblock %}
+{% block shell %}
+<main id="main-content" class="onboard-wrap" style="padding-top: 96px;">
+  <div class="panel">
+    <div class="panel-body" style="padding: 40px; text-align: center;">
+      <p class="mono muted mb-2">Error {{ code }}</p>
+      <h1 class="mb-2">{{ title }}</h1>
+      <p class="muted mb-4">{{ message }}</p>
+      <div class="row" style="justify-content: center;">
+        <a class="btn btn-primary" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('home') }}">Go home</a>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

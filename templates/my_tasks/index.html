@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import priority_tag, empty_state %}
+{% block title %}My tasks · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My tasks</h1>
+    <p class="lede">Work assigned to you across accessible projects.</p>
+  </div>
+</div>
+
+<nav class="tabs">
+  <a class="tab {{ 'active' if tab == 'assigned' else '' }}" href="{{ url_for('collab.my_tasks', tab='assigned') }}">Assigned</a>
+  <a class="tab {{ 'active' if tab == 'overdue' else '' }}" href="{{ url_for('collab.my_tasks', tab='overdue') }}">Overdue</a>
+  <a class="tab {{ 'active' if tab == 'upcoming' else '' }}" href="{{ url_for('collab.my_tasks', tab='upcoming') }}">Upcoming</a>
+  <a class="tab {{ 'active' if tab == 'done' else '' }}" href="{{ url_for('collab.my_tasks', tab='done') }}">Completed</a>
+  <a class="tab {{ 'active' if tab == 'favorites' else '' }}" href="{{ url_for('collab.my_tasks', tab='favorites') }}">Favorites</a>
+</nav>
+
+<div class="panel">
+  <div class="panel-body flush">
+    {% if tasks %}
+    <div class="task-list">
+      {% for task in tasks %}
+      <a class="task-line" href="{{ url_for('project.board', project_id=task.project_id, task=task.id) }}" data-task-open="{{ task.id }}">
+        <span class="id">{{ task.identifier }}</span>
+        <div class="grow truncate">
+          <div class="tl-title truncate">{{ task.title }}</div>
+          <div class="tl-sub">{{ task.project.title if task.project else '' }} · {{ task.status|replace('_', ' ')|capitalize }}</div>
+        </div>
+        {{ priority_tag(task.priority) }}
+        {% if task.due_date %}
+        <span class="mono xsmall {{ 'text-danger' if task.is_overdue else 'muted' }}">{{ task.due_date.strftime('%b %d') }}</span>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel-body">{{ empty_state('No tasks in this tab', 'Tasks matching this view will appear here.', compact=True) }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

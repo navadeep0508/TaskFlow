@@ -1,0 +1,35 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Create account · {{ app_name }}{% endblock %}
+{% block content %}
+<h2>Create account</h2>
+<p class="lede">{% if invitation %}You were invited to join <strong>{{ invitation.workspace.name }}</strong>.{% else %}Set up your profile to start tracking projects.{% endif %}</p>
+<div class="form-panel">
+  <form method="post" action="{{ url_for('auth.register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if invite_token %}<input type="hidden" name="invite" value="{{ invite_token }}">{% endif %}
+    <div class="field">
+      <label for="name">Full name</label>
+      <input id="name" type="text" name="name" autocomplete="name" required autofocus>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" value="{{ invitation.email if invitation else '' }}" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" autocomplete="new-password" minlength="8" required>
+      <p class="hint">At least 8 characters.</p>
+    </div>
+    <div class="field">
+      <label for="confirm_password">Confirm password</label>
+      <input id="confirm_password" type="password" name="confirm_password" autocomplete="new-password" minlength="8" required>
+    </div>
+    <div class="field">
+      <label for="skills">Role or skills (optional)</label>
+      <input id="skills" type="text" name="skills" placeholder="Backend, design, QA">
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Create account</button>
+  </form>
+</div>
+<p class="auth-foot">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

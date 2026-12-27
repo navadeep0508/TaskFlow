@@ -1,0 +1,113 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, priority_tag, avatar, icon %}
+{% block title %}Board · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'board') }}
+
+<div class="between mb-3" style="flex-wrap: wrap; gap: 12px;">
+  <form class="filters" style="margin: 0;" method="get" data-auto-submit>
+    <div class="field">
+      <select name="group_by" aria-label="Group by">
+        <option value="status" {{ 'selected' if group_by == 'status' else '' }}>Group by status</option>
+        <option value="priority" {{ 'selected' if group_by == 'priority' else '' }}>Group by priority</option>
+        <option value="assignee" {{ 'selected' if group_by == 'assignee' else '' }}>Group by assignee</option>
+      </select>
+    </div>
+    <div class="field">
+      <select name="priority" aria-label="Priority">
+        <option value="">All priorities</option>
+        {% for pr in TASK_PRIORITIES %}
+        <option value="{{ pr }}" {{ 'selected' if filters.get('priority') == pr else '' }}>{{ pr|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <input type="search" name="q" value="{{ filters.get('q', '') }}" placeholder="Filter tasks">
+    </div>
+    <button type="submit" class="btn btn-sm">Apply</button>
+  </form>
+  {% if can('task.create') %}
+  <button type="button" class="btn btn-primary btn-sm" data-dialog-open="new-task-dialog">{{ icon('plus', 'icon-sm') }}<span>New task</span></button>
+  {% endif %}
+</div>
+
+<div class="board" data-board data-group-by="{{ group_by }}">
+  {% for col in columns %}
+  <section class="board-col" data-col-key="{{ col.key }}">
+    <div class="board-col-head">
+      <span class="col-name">
+        <span class="dot" style="background: {{ col.color or '#646e69' }};"></span>
+        <span>{{ col.label if col.label is defined else col.name }}</span>
+      </span>
+      <span class="n col-count">{{ col.tasks|length }}</span>
+    </div>
+    <div class="board-cards">
+      {% for task in col.tasks %}
+      <article class="task-card" data-task-id="{{ task.id }}" data-task-open="{{ task.id }}" data-status="{{ task.status }}" data-can-transition="{{ '1' if can_transition_task(task) else '0' }}" tabindex="0">
+        <span class="id">{{ task.identifier }}</span>
+        <span class="card-title">{{ task.title }}</span>
+        {% if task.description %}
+        <div class="card-desc">{{ task.description }}</div>
+        {% endif %}
+        <div class="card-meta">
+          {{ priority_tag(task.priority) }}
+          {% if task.due_date %}
+          <span class="{{ 'text-danger' if task.is_overdue else '' }}">{{ task.due_date.strftime('%b %d') }}</span>
+          {% endif %}
+          <span class="spacer"></span>
+          {% if task.assignee %}{{ avatar(task.assignee, 'sm') }}{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+{% if can('task.create') %}
+<dialog class="modal" id="new-task-dialog">
+  <form method="post" action="{{ url_for('task.create') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="project_id" value="{{ project.id }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <div class="modal-head">
+      <h3>New task</h3>
+      <button type="button" class="icon-btn" data-dialog-close aria-label="Close">{{ icon('x') }}</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="nt-title">Title</label>
+        <input id="nt-title" type="text" name="title" required autofocus>
+      </div>
+      <div class="field">
+        <label for="nt-desc">Description</label>
+        <textarea id="nt-desc" name="description" rows="3"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="nt-prio">Priority</label>
+          <select id="nt-prio" name="priority">
+            {% for pr in TASK_PRIORITIES %}
+            <option value="{{ pr }}" {{ 'selected' if pr == 'medium' else '' }}>{{ pr|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="nt-due">Due date</label>
+          <input id="nt-due" type="date" name="due_date">
+        </div>
+        <div class="field">
+          <label for="nt-est">Estimate (h)</label>
+          <input id="nt-est" type="number" name="estimate_hours" min="0" step="0.5">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" data-dialog-close>Cancel</button>
+      <button type="submit" class="btn btn-primary">Create task</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Forgot password · {{ app_name }}{% endblock %}
+{% block content %}
+<h2>Reset password</h2>
+<p class="lede">Enter your email address and we will generate a reset link.</p>
+<div class="form-panel">
+  {% if reset_link %}
+  <div class="inline-note good mb-3">
+    Reset link generated: <a href="{{ reset_link }}" class="mono" style="word-break: break-all;">{{ reset_link }}</a>
+  </div>
+  {% endif %}
+  <form method="post" action="{{ url_for('auth.forgot_password') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" autocomplete="email" required autofocus>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Send reset link</button>
+  </form>
+</div>
+<p class="auth-foot"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+{% endblock %}

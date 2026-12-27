@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header %}
+{% block title %}Sprint report · {{ sprint.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'backlog') }}
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Sprint report</p>
+    <h2>{{ sprint.name }}</h2>
+    {% if sprint.goal %}<p class="lede">{{ sprint.goal }}</p>{% endif %}
+  </div>
+  <a class="btn btn-sm" href="{{ url_for('planning.backlog', project_id=project.id) }}">Back to backlog</a>
+</div>
+
+<section class="metric-strip">
+  <div class="metric">
+    <div class="metric-label">Status</div>
+    <div class="metric-value" style="font-size: 24px;">{{ sprint.status|capitalize }}</div>
+    <div class="metric-sub">{{ sprint.start_date.strftime('%b %d') if sprint.start_date else '—' }} – {{ sprint.end_date.strftime('%b %d') if sprint.end_date else '—' }}</div>
+  </div>
+  <div class="metric good">
+    <div class="metric-label">Completed points</div>
+    <div class="metric-value">{{ sprint.completed_points }}</div>
+    <div class="metric-sub">of {{ sprint.total_points }} points</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Completed tasks</div>
+    <div class="metric-value">{{ sprint.completed_tasks|length }}</div>
+    <div class="metric-sub">Finished in sprint</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Incomplete</div>
+    <div class="metric-value">{{ sprint.open_tasks|length }}</div>
+    <div class="metric-sub">Remaining tasks</div>
+  </div>
+</section>
+{% endblock %}

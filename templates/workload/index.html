@@ -1,0 +1,46 @@
+{% extends "layouts/app.html" %}
+{% block title %}Workload · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Workload</h1>
+    <p class="lede">Assigned estimates and logged hours from {{ start.strftime('%b %d') }} to {{ end.strftime('%b %d') }}.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-body flush">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Role</th>
+          <th class="num">Open tasks</th>
+          <th class="num">Estimated</th>
+          <th class="num">Logged</th>
+          <th class="num">Capacity</th>
+          <th class="num">Utilization</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in workload.members %}
+        <tr>
+          <td class="cell-title">{{ row.name }}</td>
+          <td class="muted">{{ row.role_label }}</td>
+          <td class="num">{{ row.open_tasks }}</td>
+          <td class="num">{{ row.estimate_hours }}h</td>
+          <td class="num">{{ row.logged_hours }}h</td>
+          <td class="num">{{ row.capacity_hours }}h</td>
+          <td class="num">
+            <span class="badge {{ 'badge-clay' if row.load == 'overloaded' else ('badge-amber' if row.load == 'at_capacity' else ('badge-moss' if row.load == 'balanced' else '')) }}">{{ row.utilization_percent }}%</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted" style="text-align: center; padding: 32px;">No members in scope.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

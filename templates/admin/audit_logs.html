@@ -1,0 +1,48 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import pagination_bar %}
+{% block title %}Audit logs · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Audit logs</h1>
+    <p class="lede">Security and administrative events recorded in this workspace.</p>
+  </div>
+</div>
+
+<form class="filters" method="get">
+  <div class="field">
+    <label for="a-entity">Entity</label>
+    <input id="a-entity" type="text" name="entity_type" value="{{ entity_type or '' }}" placeholder="task, project, user">
+  </div>
+  <div class="field">
+    <label for="a-action">Action</label>
+    <input id="a-action" type="text" name="action" value="{{ action or '' }}" placeholder="created, updated">
+  </div>
+  <button type="submit" class="btn btn-sm">Filter</button>
+</form>
+
+<div class="panel">
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Entity</th><th>Summary</th></tr></thead>
+        <tbody>
+          {% for log in pagination.items %}
+          <tr>
+            <td class="mono xsmall muted nowrap">{{ log.created_at.strftime('%Y-%m-%d %H:%M') if log.created_at else '' }}</td>
+            <td>{{ log.actor.name if log.actor else 'System' }}</td>
+            <td><span class="badge">{{ log.action }}</span></td>
+            <td class="mono xsmall muted">{{ log.entity_type }}#{{ log.entity_id }}</td>
+            <td class="small">{{ log.summary or '' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="muted" style="text-align: center; padding: 32px;">No audit events found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{{ pagination_bar(pagination, 'admin.audit_logs', {'entity_type': entity_type or '', 'action': action or ''}) }}
+{% endblock %}

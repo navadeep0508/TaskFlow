@@ -1,24 +1,31 @@
+"""Legacy /api/tasks endpoints kept for backward compatibility. Prefer /api/v1."""
+
 from flask import Blueprint, jsonify, request
-from flask_login import login_required, current_user
-from datetime import datetime
+from flask_login import current_user, login_required
+
 from database import db
-from models.task import Task, TaskStatus, TaskPriority
 from models.governance import Notification
-from services.task_service import query_tasks, transition_task
-from utils.decorators import permission_required
+from models.task import Task
+from services.permissions import api_permission_required, can_transition_task
+from services.project_service import accessible_project_ids
+from services.task_service import TaskError, query_tasks, transition_task
+from utils.parsing import to_int
 
 api_task_bp = Blueprint("api_task", __name__, url_prefix="/api/tasks")
 
 
-def _serialize_task(task: Task):
+def _serialize_task(task):
     return {
         "id": task.id,
+        "identifier": task.identifier,
         "title": task.title,
         "description": task.description,
-        "status": task.status.value,
-        "priority": task.priority.value,
+        "status": task.status,
+        "status_category": task.status_category,
+        "priority": task.priority,
         "project_id": task.project_id,
         "assigned_to": task.assigned_to,
+        "assignees": [a.id for a in task.assignees],
         "due_date": task.due_date.isoformat() if task.due_date else None,
         "story_points": task.story_points,
         "estimate_hours": task.estimate_hours,
@@ -29,64 +36,60 @@ def _serialize_task(task: Task):
 
 @api_task_bp.route("", methods=["GET"])
 @login_required
-@permission_required("api.access")
+@api_permission_required("api.access")
 def list_tasks():
+    from flask import g
+
+    scope = accessible_project_ids(g.workspace, current_user, g.membership)
     filters = {
         "q": request.args.get("q", "").strip(),
         "status": request.args.get("status", "").strip(),
         "project_id": request.args.get("project_id", "").strip(),
         "assignee_id": request.args.get("assignee_id", "").strip(),
         "priority": request.args.get("priority", "").strip(),
+        "archived": request.args.get("archived", ""),
+        "sort_by": request.args.get("sort_by", "updated_at"),
+        "order": request.args.get("order", "desc"),
     }
     page = max(1, request.args.get("page", default=1, type=int))
     per_page = min(100, max(1, request.args.get("per_page", default=20, type=int)))
-    sort_by = request.args.get("sort_by", default="updated_at")
-    order = request.args.get("order", default="desc")
-
-    query = query_tasks(filters)
-    if current_user.role.value != "admin":
-        query = query.filter(Task.assigned_to == current_user.id)
-    sort_attr = getattr(Task, sort_by, Task.updated_at)
-    if order == "asc":
-        query = query.order_by(sort_attr.asc())
-    else:
-        query = query.order_by(sort_attr.desc())
-
+    query = query_tasks(g.workspace.id, filters, accessible_project_ids=scope)
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
-    return jsonify(
-        {
-            "items": [_serialize_task(task) for task in pagination.items],
-            "page": pagination.page,
-            "per_page": pagination.per_page,
-            "total": pagination.total,
-            "pages": pagination.pages,
-        }
-    )
+    return jsonify({
+        "items": [_serialize_task(task) for task in pagination.items],
+        "page": pagination.page,
+        "per_page": pagination.per_page,
+        "total": pagination.total,
+        "pages": pagination.pages,
+    })
 
 
 @api_task_bp.route("/<int:task_id>/transition", methods=["POST"])
 @login_required
-@permission_required("task.transition")
+@api_permission_required("task.transition")
 def transition(task_id):
-    task = Task.query.get_or_404(task_id)
+    from flask import g
+
+    task = Task.query.filter_by(id=task_id, workspace_id=g.workspace.id).first()
+    if task is None:
+        return jsonify({"error": {"code": "not_found", "message": "Task not found."}}), 404
+    if not can_transition_task(task):
+        return jsonify({"error": {"code": "forbidden", "message": "You cannot change this task status."}}), 403
     payload = request.get_json(silent=True) or {}
     new_status = payload.get("status")
     if not new_status:
-        return jsonify({"error": "status is required"}), 400
+        return jsonify({"error": {"code": "validation_error", "message": "status is required"}}), 400
     try:
-        target = TaskStatus(new_status)
-    except ValueError:
-        return jsonify({"error": "invalid status"}), 400
-
-    if not transition_task(task, current_user.id, target):
-        return jsonify({"error": "invalid transition"}), 400
-    db.session.commit()
+        transition_task(task, current_user, new_status)
+    except TaskError as exc:
+        db.session.rollback()
+        return jsonify({"error": {"code": "transition_not_allowed", "message": str(exc)}}), 400
     return jsonify(_serialize_task(task))
 
 
 @api_task_bp.route("/notifications", methods=["GET"])
 @login_required
-@permission_required("api.access")
+@api_permission_required("api.access")
 def list_notifications():
     items = (
         Notification.query.filter_by(user_id=current_user.id)
@@ -94,26 +97,28 @@ def list_notifications():
         .limit(100)
         .all()
     )
-    return jsonify(
-        [
-            {
-                "id": item.id,
-                "title": item.title,
-                "message": item.message,
-                "is_read": item.is_read,
-                "created_at": item.created_at.isoformat(),
-            }
-            for item in items
-        ]
-    )
+    return jsonify([
+        {
+            "id": item.id,
+            "title": item.title,
+            "message": item.message,
+            "is_read": item.is_read,
+            "created_at": item.created_at.isoformat(),
+        }
+        for item in items
+    ])
 
 
 @api_task_bp.route("/notifications/<int:notification_id>/ack", methods=["POST"])
 @login_required
-@permission_required("api.access")
+@api_permission_required("api.access")
 def ack_notification(notification_id):
-    notification = Notification.query.filter_by(id=notification_id, user_id=current_user.id).first_or_404()
+    from models.base import utcnow
+
+    notification = Notification.query.filter_by(id=notification_id, user_id=current_user.id).first()
+    if notification is None:
+        return jsonify({"error": {"code": "not_found", "message": "Notification not found."}}), 404
     notification.is_read = True
-    notification.read_at = datetime.utcnow()
+    notification.read_at = utcnow()
     db.session.commit()
     return jsonify({"ok": True})

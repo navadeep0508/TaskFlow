@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import priority_tag, empty_state %}
+{% block title %}Search · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Search</h1>
+    <p class="lede">{% if filters.get('q') %}Results for “{{ filters.get('q') }}”.{% else %}Search tasks and projects across {{ current_workspace.name }}.{% endif %}</p>
+  </div>
+</div>
+
+<form class="filters" method="get" action="{{ url_for('collab.search') }}">
+  <div class="field search-input">
+    <label for="sq">Query</label>
+    <input id="sq" type="search" name="q" value="{{ filters.get('q', '') }}" placeholder="Task title, key, or keyword">
+  </div>
+  <div class="field">
+    <label for="sp">Project</label>
+    <select id="sp" name="project_id">
+      <option value="">All projects</option>
+      {% for p in projects %}
+      <option value="{{ p.id }}" {{ 'selected' if filters.get('project_id') == p.id else '' }}>{{ p.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-sm btn-primary">Search</button>
+</form>
+
+<div class="panel">
+  <div class="panel-head"><h3>Tasks</h3><span class="mono xsmall muted">{{ results.tasks|length if results and results.tasks is defined else 0 }}</span></div>
+  <div class="panel-body flush">
+    {% set tasks = results.tasks if results and results.tasks is defined else [] %}
+    {% if tasks %}
+    <div class="task-list">
+      {% for task in tasks %}
+      <a class="task-line" href="{{ url_for('project.board', project_id=task.project_id, task=task.id) }}" data-task-open="{{ task.id }}">
+        <span class="id">{{ task.identifier }}</span>
+        <div class="grow truncate">
+          <div class="tl-title truncate">{{ task.title }}</div>
+          <div class="tl-sub">{{ task.project.title if task.project else '' }}</div>
+        </div>
+        {{ priority_tag(task.priority) }}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel-body">{{ empty_state('No matching tasks', 'Try a shorter query or broaden your project filter.', compact=True) }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% block title %}Workflows · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Workflows</h1>
+    <p class="lede">Statuses and transition rules for {{ current_workspace.name }}.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h3>Workflow statuses</h3></div>
+  <div class="panel-body flush">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Name</th><th>Key</th><th>Category</th></tr></thead>
+      <tbody>
+        {% for st in statuses %}
+        <tr>
+          <td class="mono muted">{{ st.position }}</td>
+          <td>
+            <span class="row-sm">
+              <span class="dot" style="background: {{ st.color or '#646e69' }};"></span>
+              <span class="cell-title">{{ st.name }}</span>
+            </span>
+          </td>
+          <td class="mono xsmall muted">{{ st.key }}</td>
+          <td><span class="badge">{{ st.category|replace('_', ' ')|capitalize }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted" style="text-align: center; padding: 24px;">No workflow statuses configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

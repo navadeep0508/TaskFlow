@@ -1,0 +1,40 @@
+{% extends "layouts/app.html" %}
+{% block title %}Permissions · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Permissions</h1>
+    <p class="lede">Capabilities granted to each workspace role.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Permission</th>
+            {% for role_key, role_label in role_labels.items() %}
+            <th style="text-align: center;">{{ role_label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in matrix %}
+          <tr>
+            <td class="mono xsmall">{{ row.permission }}</td>
+            {% for role_key in role_labels.keys() %}
+            <td style="text-align: center;">
+              {% if role_key in row.roles %}<span class="badge badge-moss">Yes</span>{% else %}<span class="faint">—</span>{% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

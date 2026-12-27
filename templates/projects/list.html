@@ -1,0 +1,80 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, health_badge, empty_state %}
+{% block title %}Projects · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Projects</h1>
+    <p class="lede">All projects you can access in {{ current_workspace.name }}.</p>
+  </div>
+  <div class="page-actions">
+    {% if can('project.create') %}
+    <a class="btn btn-primary" href="{{ url_for('project.create') }}">{{ icon('plus', 'icon-sm') }}<span>New project</span></a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="filters" method="get" data-auto-submit>
+  <div class="field search-input">
+    <label for="f-q">Search</label>
+    <input id="f-q" type="search" name="q" value="{{ filters.q }}" placeholder="Project name or key">
+  </div>
+  <div class="field">
+    <label for="f-status">Status</label>
+    <select id="f-status" name="status">
+      <option value="">All statuses</option>
+      {% for st in PROJECT_STATUSES %}
+      <option value="{{ st }}" {{ 'selected' if filters.status == st else '' }}>{{ st|replace('_', ' ')|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-priority">Priority</label>
+    <select id="f-priority" name="priority">
+      <option value="">All priorities</option>
+      {% for pr in PROJECT_PRIORITIES %}
+      <option value="{{ pr }}" {{ 'selected' if filters.priority == pr else '' }}>{{ pr|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-sort">Sort by</label>
+    <select id="f-sort" name="sort">
+      <option value="updated" {{ 'selected' if filters.sort_by == 'updated' else '' }}>Recently updated</option>
+      <option value="title" {{ 'selected' if filters.sort_by == 'title' else '' }}>Title</option>
+      <option value="due_date" {{ 'selected' if filters.sort_by == 'due_date' else '' }}>Due date</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-sm">Filter</button>
+</form>
+
+{% if projects %}
+<div class="card-grid">
+  {% for item in projects %}
+  {% set p = item.project if item.project is defined else item %}
+  <a class="project-card" href="{{ url_for('project.overview', project_id=p.id) }}">
+    <div class="pc-head">
+      <span class="swatch" style="background: {{ p.color or '#2f6f5e' }}"></span>
+      <span class="pc-key">{{ p.key }}</span>
+      <span class="grow"></span>
+      {{ health_badge(p.health) }}
+    </div>
+    <h3>{{ p.title }}</h3>
+    <div class="pc-desc">{{ p.description or 'No description provided.' }}</div>
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-fill" style="width: {{ item.progress if item.progress is defined else p.progress_percent }}%;"></div></div>
+      <span class="pct">{{ item.progress if item.progress is defined else p.progress_percent }}%</span>
+    </div>
+    <div class="pc-foot">
+      <span>{{ p.status|replace('_', ' ')|capitalize }}</span>
+      <span class="spacer"></span>
+      <span>{{ p.priority|capitalize }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+{{ empty_state('No matching projects', 'Create a new project or adjust your filters.', 'New project' if can('project.create') else None, url_for('project.create') if can('project.create') else None) }}
+{% endif %}
+{% endblock %}

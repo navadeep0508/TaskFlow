@@ -1,0 +1,183 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import icon, avatar, health_badge, priority_tag, empty_state %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{{ current_workspace.name }}</p>
+    <h1>Dashboard</h1>
+  </div>
+  <div class="page-actions">
+    {% if can('project.create') %}
+    <a class="btn btn-primary" href="{{ url_for('project.create') }}">{{ icon('plus', 'icon-sm') }}<span>New project</span></a>
+    {% endif %}
+    <a class="btn" href="{{ url_for('collab.my_tasks') }}">My tasks</a>
+  </div>
+</div>
+
+<section class="metric-strip" aria-label="Workspace summary">
+  <div class="metric">
+    <div class="metric-label">Projects</div>
+    <div class="metric-value">{{ project_count }}</div>
+    <div class="metric-sub">{{ active_project_count }} active</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Open tasks</div>
+    <div class="metric-value">{{ pending_count }}</div>
+    <div class="metric-sub">{{ task_count }} total</div>
+  </div>
+  <div class="metric good">
+    <div class="metric-label">Completion rate</div>
+    <div class="metric-value">{{ completion_rate }}%</div>
+    <div class="metric-sub">{{ completed_count }} completed</div>
+  </div>
+  <div class="metric {{ 'alert' if overdue_count else '' }}">
+    <div class="metric-label">Overdue</div>
+    <div class="metric-value">{{ overdue_count }}</div>
+    <div class="metric-sub">Due before today</div>
+  </div>
+</section>
+
+<div class="grid-2 section">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h3>Task activity</h3>
+        <p>Created vs completed over the last 14 days</p>
+      </div>
+      <div class="chart-legend">
+        <span class="key"><span class="sw" style="background: var(--moss);"></span>Completed</span>
+        <span class="key"><span class="sw" style="background: var(--panel-2);"></span>Created</span>
+      </div>
+    </div>
+    <div class="panel-body">
+      {% set max_val = namespace(n=1) %}
+      {% for pt in trend %}
+        {% if pt.created > max_val.n %}{% set max_val.n = pt.created %}{% endif %}
+        {% if pt.completed > max_val.n %}{% set max_val.n = pt.completed %}{% endif %}
+      {% endfor %}
+      <div class="bar-chart" role="img" aria-label="14 day created and completed task trend">
+        {% for pt in trend %}
+        <div class="bar-item" title="{{ pt.date }}: {{ pt.completed }} completed, {{ pt.created }} created">
+          <div class="bar-pair">
+            <div class="bar alt" style="height: {{ (pt.created / max_val.n * 100)|round|int }}%;"></div>
+            <div class="bar" style="height: {{ (pt.completed / max_val.n * 100)|round|int }}%;"></div>
+          </div>
+          <span class="bar-label">{{ pt.date[8:10] }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>My open tasks</h3>
+      <a class="xsmall" href="{{ url_for('collab.my_tasks') }}">View all</a>
+    </div>
+    <div class="panel-body flush">
+      {% if my_open %}
+      <div class="task-list">
+        {% for task in my_open %}
+        <a class="task-line" href="{{ url_for('project.board', project_id=task.project_id, task=task.id) }}" data-task-open="{{ task.id }}">
+          <span class="id">{{ task.identifier }}</span>
+          <div class="grow truncate">
+            <div class="tl-title truncate">{{ task.title }}</div>
+            <div class="tl-sub">{{ task.project.title if task.project else '' }}</div>
+          </div>
+          {{ priority_tag(task.priority) }}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="panel-body">
+        <p class="small muted" style="margin: 0;">No open tasks assigned to you.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Active projects</h2>
+    <a class="small" href="{{ url_for('project.projects') }}">All projects</a>
+  </div>
+  {% if project_cards %}
+  <div class="card-grid">
+    {% for card in project_cards %}
+    {% set p = card.project %}
+    <a class="project-card" href="{{ url_for('project.overview', project_id=p.id) }}">
+      <div class="pc-head">
+        <span class="swatch" style="background: {{ p.color or '#2f6f5e' }}"></span>
+        <span class="pc-key">{{ p.key }}</span>
+        <span class="grow"></span>
+        {{ health_badge(card.health) }}
+      </div>
+      <h3>{{ p.title }}</h3>
+      <div class="pc-desc">{{ p.description or 'No description provided.' }}</div>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" style="width: {{ card.progress }}%;"></div></div>
+        <span class="pct">{{ card.progress }}%</span>
+      </div>
+      <div class="pc-foot">
+        <span>{{ card.done_tasks }}/{{ card.total_tasks }} done</span>
+        <span class="spacer"></span>
+        <span>{{ card.open_tasks }} open</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  {{ empty_state('No projects yet', 'Create your first project to organize tasks, milestones, and timelines.', 'New project' if can('project.create') else None, url_for('project.create') if can('project.create') else None) }}
+  {% endif %}
+</section>
+
+<div class="grid-even section">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Due in the next 7 days</h3>
+    </div>
+    <div class="panel-body flush">
+      {% if upcoming %}
+      <div class="task-list">
+        {% for task in upcoming %}
+        <a class="task-line" href="{{ url_for('project.board', project_id=task.project_id, task=task.id) }}" data-task-open="{{ task.id }}">
+          <span class="id">{{ task.identifier }}</span>
+          <span class="tl-title grow truncate">{{ task.title }}</span>
+          <span class="mono muted xsmall">{{ task.due_date.strftime('%b %d') if task.due_date else '' }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="panel-body"><p class="small muted" style="margin: 0;">Nothing due in the next 7 days.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Recent activity</h3>
+      <a class="xsmall" href="{{ url_for('workspace.activity') }}">Full log</a>
+    </div>
+    <div class="panel-body">
+      {% if recent_activity %}
+      <ul class="feed">
+        {% for ev in recent_activity %}
+        <li>
+          <div class="feed-body">
+            <strong>{{ ev.actor.name if ev.actor else 'System' }}</strong>
+            <span class="muted">{{ ev.summary or ev.action }}</span>
+          </div>
+          <span class="feed-time">{{ ev.created_at|timeago }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="small muted" style="margin: 0;">No activity recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

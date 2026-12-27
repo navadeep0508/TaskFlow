@@ -1,0 +1,25 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Initial setup · {{ app_name }}{% endblock %}
+{% block content %}
+<h2>Initial setup</h2>
+<p class="lede">Create the first administrator account for this {{ app_name }} instance.</p>
+<div class="form-panel">
+  <form method="post" action="{{ url_for('auth.setup') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="name">Full name</label>
+      <input id="name" type="text" name="name" required autofocus>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" minlength="12" required>
+      <p class="hint">At least 12 characters for administrator accounts.</p>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Create administrator</button>
+  </form>
+</div>
+{% endblock %}

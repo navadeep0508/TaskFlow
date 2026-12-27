@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import pagination_bar %}
+{% block title %}Activity · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Activity</h1>
+    <p class="lede">Chronological record of changes in {{ current_workspace.name }}.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-body">
+    {% if pagination and pagination.items %}
+    <ul class="feed">
+      {% for ev in pagination.items %}
+      <li>
+        <div class="feed-body">
+          <strong>{{ ev.actor.name if ev.actor else 'System' }}</strong>
+          <span class="muted">{{ ev.summary or ev.action }}</span>
+        </div>
+        <span class="feed-time">{{ ev.created_at|timeago }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="small muted" style="margin: 0;">No activity recorded yet.</p>
+    {% endif %}
+  </div>
+</div>
+{{ pagination_bar(pagination, 'workspace.activity') }}
+{% endblock %}

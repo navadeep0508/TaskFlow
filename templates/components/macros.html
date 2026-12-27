@@ -1,0 +1,78 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro avatar(user, size='') -%}
+{%- set parts = (user.name if user else '?').split() -%}
+{%- set initials = (parts[0][0] + (parts[1][0] if parts|length > 1 else ''))|upper -%}
+<span class="avatar {{ size }}" title="{{ user.name if user else 'Unassigned' }}">{{ initials }}</span>
+{%- endmacro %}
+
+{% macro health_badge(health) -%}
+{%- set key = (health.get('status') or health.get('key') or 'on_track') if health is mapping else (health or 'on_track') -%}
+{%- set label = (health.get('label') if health is mapping and health.get('label') else key|replace('_', ' ')|capitalize) -%}
+{%- set cls = {'on_track': 'badge-moss', 'at_risk': 'badge-amber', 'off_track': 'badge-clay', 'complete': 'badge-slate'}.get(key, '') -%}
+<span class="badge {{ cls }}"><span class="health-dot health-{{ key }}"></span>{{ label }}</span>
+{%- endmacro %}
+
+{% macro priority_tag(priority) -%}
+{%- set p = (priority or 'medium')|lower -%}
+<span class="priority priority-{{ p }}">{{ PRIORITY_LABELS.get(p, p|capitalize) if PRIORITY_LABELS is defined else p|capitalize }}</span>
+{%- endmacro %}
+
+{% macro empty_state(title, description, cta_label=None, cta_href=None, compact=False) -%}
+<div class="empty {{ 'compact' if compact else '' }}">
+  <h3>{{ title }}</h3>
+  <p>{{ description }}</p>
+  {% if cta_label and cta_href %}
+    <a class="btn btn-primary btn-sm" href="{{ cta_href }}">{{ cta_label }}</a>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro project_header(project, active_tab='overview') -%}
+<div class="project-head">
+  <div class="between mb-2">
+    <div class="title-row">
+      <span class="swatch" style="background: {{ project.color or '#2f6f5e' }}"></span>
+      <span class="mono muted">{{ project.key }}</span>
+      <h1>{{ project.title }}</h1>
+      {{ health_badge(project.health) }}
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-sm" href="{{ url_for('project.settings', project_id=project.id) }}">{{ icon('settings', 'icon-sm') }}<span>Settings</span></a>
+    </div>
+  </div>
+  {% if project.description %}
+    <p class="muted small mb-3" style="max-width: 72ch;">{{ project.description }}</p>
+  {% endif %}
+  <nav class="tabs" aria-label="Project views">
+    <a class="tab {{ 'active' if active_tab == 'overview' else '' }}" href="{{ url_for('project.overview', project_id=project.id) }}">{{ icon('home', 'icon-sm') }}<span>Overview</span></a>
+    <a class="tab {{ 'active' if active_tab == 'board' else '' }}" href="{{ url_for('project.board', project_id=project.id) }}">{{ icon('columns', 'icon-sm') }}<span>Board</span></a>
+    <a class="tab {{ 'active' if active_tab == 'list' else '' }}" href="{{ url_for('project.list_view', project_id=project.id) }}">{{ icon('list', 'icon-sm') }}<span>List</span></a>
+    <a class="tab {{ 'active' if active_tab == 'table' else '' }}" href="{{ url_for('project.table', project_id=project.id) }}">{{ icon('table', 'icon-sm') }}<span>Table</span></a>
+    <a class="tab {{ 'active' if active_tab == 'calendar' else '' }}" href="{{ url_for('project.calendar', project_id=project.id) }}">{{ icon('calendar', 'icon-sm') }}<span>Calendar</span></a>
+    <a class="tab {{ 'active' if active_tab == 'timeline' else '' }}" href="{{ url_for('project.timeline', project_id=project.id) }}">{{ icon('gantt', 'icon-sm') }}<span>Timeline</span></a>
+    <a class="tab {{ 'active' if active_tab == 'backlog' else '' }}" href="{{ url_for('planning.backlog', project_id=project.id) }}">{{ icon('layers', 'icon-sm') }}<span>Backlog</span></a>
+    <a class="tab {{ 'active' if active_tab == 'milestones' else '' }}" href="{{ url_for('planning.milestones', project_id=project.id) }}">{{ icon('flag', 'icon-sm') }}<span>Milestones</span></a>
+    <a class="tab {{ 'active' if active_tab == 'roadmap' else '' }}" href="{{ url_for('planning.roadmap_view', project_id=project.id) }}">{{ icon('target', 'icon-sm') }}<span>Roadmap</span></a>
+    <a class="tab {{ 'active' if active_tab == 'time' else '' }}" href="{{ url_for('time.project_time', project_id=project.id) }}">{{ icon('clock', 'icon-sm') }}<span>Time</span></a>
+  </nav>
+</div>
+{%- endmacro %}
+
+{% macro pagination_bar(pagination, endpoint, extra_args={}) -%}
+{% if pagination and pagination.pages > 1 %}
+<div class="between mt-3">
+  <span class="xsmall muted num">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} total)</span>
+  <div class="row-sm">
+    {% if pagination.has_prev %}
+      <a class="btn btn-sm" href="{{ url_for(endpoint, page=pagination.prev_num, **extra_args) }}">Previous</a>
+    {% endif %}
+    {% if pagination.has_next %}
+      <a class="btn btn-sm" href="{{ url_for(endpoint, page=pagination.next_num, **extra_args) }}">Next</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}

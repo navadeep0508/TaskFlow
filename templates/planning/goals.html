@@ -1,0 +1,65 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import empty_state %}
+{% block title %}Goals · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Goals</h1>
+    <p class="lede">Workspace objectives and linked delivery progress.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h3>Active goals</h3></div>
+    <div class="panel-body">
+      {% if goals %}
+      <div class="stack">
+        {% for g in goals %}
+        <div style="padding-bottom: 16px; border-bottom: 1px solid var(--line);">
+          <div class="between mb-1">
+            <strong style="font-weight: 500;">{{ g.title }}</strong>
+            <span class="badge">{{ g.status|replace('_', ' ')|capitalize }}</span>
+          </div>
+          {% if g.description %}<p class="small muted mb-2">{{ g.description }}</p>{% endif %}
+          <div class="progress-row">
+            <div class="progress-track"><div class="progress-fill" style="width: {{ g.progress or 0 }}%;"></div></div>
+            <span class="pct">{{ g.progress or 0 }}%</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty_state('No goals yet', 'Create an objective to align projects and milestones.', compact=True) }}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if can('goal.manage') %}
+  <div class="panel">
+    <div class="panel-head"><h3>New goal</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('planning.goals') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="g-title">Title</label>
+          <input id="g-title" type="text" name="title" required>
+        </div>
+        <div class="field">
+          <label for="g-desc">Description</label>
+          <textarea id="g-desc" name="description" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="g-due">Target date</label>
+          <input id="g-due" type="date" name="due_date">
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Create goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

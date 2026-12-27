@@ -1,0 +1,43 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, priority_tag, avatar, pagination_bar %}
+{% block title %}Table · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'table') }}
+
+<div class="panel">
+  <div class="panel-body flush">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Task</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Assignee</th>
+            <th>Due</th>
+            <th class="num">Estimate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in tasks %}
+          <tr class="{{ 'is-overdue' if task.is_overdue else '' }}" data-task-open="{{ task.id }}" style="cursor: pointer;">
+            <td class="mono muted">{{ task.identifier }}</td>
+            <td class="cell-title">{{ task.title }}</td>
+            <td><span class="badge">{{ task.status|replace('_', ' ')|capitalize }}</span></td>
+            <td>{{ priority_tag(task.priority) }}</td>
+            <td>{% if task.assignee %}<span class="row-sm">{{ avatar(task.assignee, 'sm') }}<span>{{ task.assignee.name }}</span></span>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td class="mono xsmall {{ 'text-danger' if task.is_overdue else 'muted' }}">{{ task.due_date.strftime('%Y-%m-%d') if task.due_date else '—' }}</td>
+            <td class="num">{{ task.estimate_hours ~ 'h' if task.estimate_hours else '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="muted" style="text-align: center; padding: 32px;">No tasks found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{{ pagination_bar(pagination, 'project.table', {'project_id': project.id}) }}
+{% endblock %}

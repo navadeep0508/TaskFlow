@@ -1,0 +1,87 @@
+{% extends "layouts/app.html" %}
+{% block title %}New project · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>New project</h1>
+    <p class="lede">Start from scratch or apply a built-in project template.</p>
+  </div>
+</div>
+
+<div class="panel" style="max-width: 720px;">
+  <div class="panel-body">
+    <form method="post" action="{{ url_for('project.create') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field-row">
+        <div class="field">
+          <label for="p-title">Project title</label>
+          <input id="p-title" type="text" name="title" value="{{ form.get('title', '') }}" required autofocus>
+        </div>
+        <div class="field" style="max-width: 140px;">
+          <label for="p-key">Key</label>
+          <input id="p-key" type="text" name="key" value="{{ form.get('key', '') }}" placeholder="CORE" maxlength="10">
+        </div>
+      </div>
+      <div class="field mt-3">
+        <label for="p-desc">Description</label>
+        <textarea id="p-desc" name="description" rows="3" placeholder="Scope, outcomes, and key deliverables">{{ form.get('description', '') }}</textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="p-status">Status</label>
+          <select id="p-status" name="status">
+            {% for st in PROJECT_STATUSES %}
+            <option value="{{ st }}" {{ 'selected' if form.get('status', 'active') == st else '' }}>{{ st|replace('_', ' ')|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-priority">Priority</label>
+          <select id="p-priority" name="priority">
+            {% for pr in PROJECT_PRIORITIES %}
+            <option value="{{ pr }}" {{ 'selected' if form.get('priority', 'medium') == pr else '' }}>{{ pr|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="p-color">Color</label>
+          <input id="p-color" type="color" name="color" value="{{ form.get('color', '#2f6f5e') }}">
+        </div>
+      </div>
+      <div class="field-row mt-3">
+        <div class="field">
+          <label for="p-start">Start date</label>
+          <input id="p-start" type="date" name="start_date" value="{{ form.get('start_date', '') }}">
+        </div>
+        <div class="field">
+          <label for="p-due">Due date</label>
+          <input id="p-due" type="date" name="due_date" value="{{ form.get('due_date', '') }}">
+        </div>
+        <div class="field">
+          <label for="p-vis">Visibility</label>
+          <select id="p-vis" name="visibility">
+            <option value="workspace" {{ 'selected' if form.get('visibility', 'workspace') == 'workspace' else '' }}>Workspace</option>
+            <option value="private" {{ 'selected' if form.get('visibility') == 'private' else '' }}>Private</option>
+          </select>
+        </div>
+      </div>
+      {% if templates %}
+      <div class="field mt-3">
+        <label for="p-tpl">Template (optional)</label>
+        <select id="p-tpl" name="template_id">
+          <option value="">Blank project</option>
+          {% for tpl in templates %}
+          <option value="{{ tpl.id }}">{{ tpl.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="form-actions">
+        <a class="btn" href="{{ url_for('project.projects') }}">Cancel</a>
+        <button type="submit" class="btn btn-primary">Create project</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

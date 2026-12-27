@@ -1,0 +1,50 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import pagination_bar, empty_state %}
+{% block title %}Notifications · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Notifications</h1>
+    <p class="lede">Mentions, assignments, and due-date reminders.</p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('collab.notifications_read_all') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm">Mark all read</button>
+    </form>
+  </div>
+</div>
+
+<nav class="tabs">
+  <a class="tab {{ 'active' if show == 'unread' else '' }}" href="{{ url_for('collab.notifications', show='unread') }}">Unread</a>
+  <a class="tab {{ 'active' if show != 'unread' else '' }}" href="{{ url_for('collab.notifications', show='all') }}">All</a>
+</nav>
+
+<div class="panel">
+  <div class="panel-body flush">
+    {% if pagination and pagination.items %}
+    <div class="task-list">
+      {% for n in pagination.items %}
+      <div class="task-line" style="cursor: default; {{ 'background: var(--moss-tint);' if not n.is_read else '' }}">
+        <div class="grow">
+          <div class="tl-title">{{ n.title or n.message }}</div>
+          {% if n.title and n.message %}<div class="tl-sub">{{ n.message }}</div>{% endif %}
+        </div>
+        <span class="mono xsmall faint">{{ n.created_at|timeago }}</span>
+        {% if not n.is_read %}
+        <form method="post" action="{{ url_for('collab.notification_read', notification_id=n.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-ghost btn-sm">Mark read</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel-body">{{ empty_state('All caught up', 'You have no notifications in this view.', compact=True) }}</div>
+    {% endif %}
+  </div>
+</div>
+{{ pagination_bar(pagination, 'collab.notifications', {'show': show}) }}
+{% endblock %}

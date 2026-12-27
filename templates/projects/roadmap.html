@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, empty_state %}
+{% block title %}Roadmap · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'roadmap') }}
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h3>Roadmap entries</h3></div>
+    <div class="panel-body flush">
+      {% if entries %}
+      <table class="table">
+        <thead>
+          <tr><th>Milestone</th><th>Project</th><th>Quarter</th><th>Due</th><th class="num">Tasks</th><th class="num">Progress</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in entries %}
+          <tr>
+            <td>
+              <div class="cell-title">{{ entry.milestone.title }}</div>
+              {% if entry.milestone.description %}<div class="cell-sub">{{ entry.milestone.description }}</div>{% endif %}
+            </td>
+            <td class="muted">{{ entry.project.title }}</td>
+            <td><span class="badge">{{ entry.quarter }}</span></td>
+            <td class="mono xsmall muted">{{ entry.due_date.strftime('%Y-%m-%d') if entry.due_date else '—' }}</td>
+            <td class="num">{{ entry.task_count }}</td>
+            <td class="num">{{ entry.progress or 0 }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="panel-body">{{ empty_state('No roadmap items yet', 'Map larger initiatives and link them to goals.', compact=True) }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if can_manage %}
+  <div class="panel">
+    <div class="panel-head"><h3>Add roadmap entry</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('planning.roadmap_view', project_id=project.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="r-title">Title</label>
+          <input id="r-title" type="text" name="title" required>
+        </div>
+        <div class="field">
+          <label for="r-desc">Description</label>
+          <textarea id="r-desc" name="description" rows="2"></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="r-start">Start date</label>
+            <input id="r-start" type="date" name="start_date">
+          </div>
+          <div class="field">
+            <label for="r-end">End date</label>
+            <input id="r-end" type="date" name="end_date">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Add entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

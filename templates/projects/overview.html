@@ -1,0 +1,133 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, priority_tag, icon %}
+{% block title %}{{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'overview') }}
+
+<section class="metric-strip">
+  <div class="metric">
+    <div class="metric-label">Progress</div>
+    <div class="metric-value">{{ progress_percent }}%</div>
+    <div class="metric-sub">{{ done_tasks }} of {{ total_tasks }} done</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Open tasks</div>
+    <div class="metric-value">{{ open_tasks }}</div>
+    <div class="metric-sub">{{ overdue_count }} overdue</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Estimated</div>
+    <div class="metric-value">{{ estimate_hours }}h</div>
+    <div class="metric-sub">All project tasks</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Logged</div>
+    <div class="metric-value">{{ actual_hours }}h</div>
+    <div class="metric-sub">{{ '%+.1f'|format(time_variance_hours) }}h variance</div>
+  </div>
+</section>
+
+<div class="grid-2 section">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Status distribution</h3>
+      <span class="mono xsmall muted">{{ total_tasks }} tasks</span>
+    </div>
+    <div class="panel-body">
+      <div class="distribution mb-3">
+        {% for s in by_status %}
+          {% if s.percent > 0 %}
+          <span style="width: {{ s.percent }}%; background: {{ s.color or '#2f6f5e' }};" title="{{ s.name }}: {{ s.count }}"></span>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <ul class="legend-list">
+        {% for s in by_status %}
+        <li>
+          <span class="dot" style="background: {{ s.color or '#2f6f5e' }};"></span>
+          <span>{{ s.name }}</span>
+          <span class="val">{{ s.count }} ({{ s.percent }}%)</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Milestones</h3>
+      <a class="xsmall" href="{{ url_for('planning.milestones', project_id=project.id) }}">Manage</a>
+    </div>
+    <div class="panel-body">
+      {% if milestones %}
+      <div class="stack">
+        {% for m in milestones %}
+        <div>
+          <div class="between mb-1">
+            <strong class="small" style="font-weight: 500;">{{ m.milestone.title }}</strong>
+            <span class="mono xsmall {{ 'text-danger' if m.is_overdue else 'muted' }}">{{ m.milestone.due_date.strftime('%b %d') if m.milestone.due_date else '' }}</span>
+          </div>
+          <div class="progress-row">
+            <div class="progress-track"><div class="progress-fill" style="width: {{ m.progress }}%;"></div></div>
+            <span class="pct">{{ m.progress }}%</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="small muted" style="margin: 0;">No milestones yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid-even section">
+  <div class="panel">
+    <div class="panel-head"><h3>Team contribution</h3></div>
+    <div class="panel-body flush">
+      {% if contribution %}
+      <table class="table">
+        <thead>
+          <tr><th>Member</th><th class="num">Open</th><th class="num">Done</th><th class="num">Points</th><th class="num">Logged</th></tr>
+        </thead>
+        <tbody>
+          {% for row in contribution %}
+          <tr>
+            <td class="cell-title">{{ row.name }}</td>
+            <td class="num">{{ row.open }}</td>
+            <td class="num">{{ row.done }}</td>
+            <td class="num">{{ row.story_points }}</td>
+            <td class="num">{{ row.get('logged_hours', 0) }}h</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="panel-body"><p class="small muted" style="margin: 0;">No assigned tasks yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>Recent activity</h3></div>
+    <div class="panel-body">
+      {% if activities %}
+      <ul class="feed">
+        {% for ev in activities %}
+        <li>
+          <div class="feed-body">
+            <strong>{{ ev.actor.name if ev.actor else 'System' }}</strong>
+            <span class="muted">{{ ev.summary or ev.action }}</span>
+          </div>
+          <span class="feed-time">{{ ev.created_at|timeago }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="small muted" style="margin: 0;">No activity recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

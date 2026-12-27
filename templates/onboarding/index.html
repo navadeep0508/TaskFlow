@@ -1,0 +1,83 @@
+{% extends "layouts/base.html" %}
+{% block title %}Onboarding · {{ app_name }}{% endblock %}
+{% block shell %}
+<div class="public-nav-wrap">
+  <header class="public-nav">
+    <a class="brand" href="{{ url_for('dashboard') if current_workspace else url_for('onboarding.index') }}">
+      <span class="brand-mark">TF</span>
+      <span>{{ app_name }}</span>
+    </a>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+    </form>
+  </header>
+</div>
+
+<main id="main-content" class="onboard-wrap">
+  <div class="onboard-hero">
+    <h1>Set up a workspace</h1>
+    <p>Create a workspace for your team or accept a pending invitation.</p>
+  </div>
+
+  <div class="onboard-steps">
+    {% if pending_invitations %}
+    <div class="panel">
+      <div class="panel-head"><h3>Pending invitations</h3></div>
+      <div class="panel-body">
+        <div class="stack-sm">
+          {% for inv in pending_invitations %}
+          <div class="between">
+            <div>
+              <strong>{{ inv.workspace.name }}</strong>
+              <span class="small muted"> · {{ inv.role|replace('_', ' ')|capitalize }}</span>
+            </div>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('onboarding.accept_invitation_page', token=inv.token) }}">Review invite</a>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+      <div class="panel-head"><h3>Create a workspace</h3></div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('onboarding.create') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="ws-name">Workspace name</label>
+            <input id="ws-name" type="text" name="name" placeholder="Product engineering" required>
+          </div>
+          <div class="field">
+            <label for="ws-desc">Description (optional)</label>
+            <textarea id="ws-desc" name="description" rows="2" placeholder="What this team ships and tracks"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create workspace</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% if user_workspaces %}
+    <div class="panel">
+      <div class="panel-head"><h3>Existing workspaces</h3></div>
+      <div class="panel-body">
+        <div class="stack-sm">
+          {% for ws in user_workspaces %}
+          <div class="between">
+            <span>{{ ws.name }}</span>
+            <form method="post" action="{{ url_for('workspace.switch_workspace', workspace_id=ws.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm">Open</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

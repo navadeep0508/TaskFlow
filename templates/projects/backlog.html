@@ -1,0 +1,113 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, priority_tag, empty_state %}
+{% block title %}Backlog · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'backlog') }}
+
+<div class="grid-2">
+  <div class="stack">
+    {% if selected_sprint %}
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>{{ selected_sprint.name }}</h3>
+          <p>{{ selected_sprint.status|capitalize }}{% if selected_sprint.end_date %} · Ends {{ selected_sprint.end_date.strftime('%b %d') }}{% endif %}</p>
+        </div>
+        <a class="btn btn-sm" href="{{ url_for('planning.sprint_report', sprint_id=selected_sprint.id) }}">Sprint report</a>
+      </div>
+      <div class="panel-body flush">
+        {% if selected_tasks %}
+        <div class="task-list">
+          {% for task in selected_tasks %}
+          <a class="task-line" href="{{ url_for('project.board', project_id=project.id, task=task.id) }}" data-task-open="{{ task.id }}">
+            <span class="id">{{ task.identifier }}</span>
+            <span class="tl-title grow truncate">{{ task.title }}</span>
+            {{ priority_tag(task.priority) }}
+            <span class="mono xsmall muted">{{ task.story_points ~ ' pts' if task.story_points else '' }}</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="panel-body"><p class="small muted" style="margin: 0;">No tasks in this sprint yet.</p></div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Backlog</h3>
+        <span class="mono xsmall muted">{{ backlog_tasks|length }} tasks</span>
+      </div>
+      <div class="panel-body flush">
+        {% if backlog_tasks %}
+        <div class="task-list">
+          {% for task in backlog_tasks %}
+          <a class="task-line" href="{{ url_for('project.board', project_id=project.id, task=task.id) }}" data-task-open="{{ task.id }}">
+            <span class="id">{{ task.identifier }}</span>
+            <span class="tl-title grow truncate">{{ task.title }}</span>
+            {{ priority_tag(task.priority) }}
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="panel-body">{{ empty_state('Backlog is clear', 'All open tasks are scheduled into sprints.', compact=True) }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h3>Sprints</h3></div>
+      <div class="panel-body">
+        {% if sprints %}
+        <ul class="subtasks">
+          {% for sp in sprints %}
+          <li class="between">
+            <a href="{{ url_for('planning.backlog', project_id=project.id, sprint_id=sp.id) }}" style="font-weight: {{ '500' if selected_sprint and sp.id == selected_sprint.id else '400' }};">{{ sp.name }}</a>
+            <span class="badge {{ 'badge-moss' if sp.status == 'active' else '' }}">{{ sp.status|capitalize }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small muted" style="margin: 0;">No sprints created yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if can_manage %}
+    <div class="panel">
+      <div class="panel-head"><h3>Create sprint</h3></div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('planning.sprint_create', project_id=project.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label for="sp-name">Name</label>
+            <input id="sp-name" type="text" name="name" placeholder="Sprint 12" required>
+          </div>
+          <div class="field">
+            <label for="sp-goal">Goal</label>
+            <textarea id="sp-goal" name="goal" rows="2"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="sp-start">Start</label>
+              <input id="sp-start" type="date" name="start_date">
+            </div>
+            <div class="field">
+              <label for="sp-end">End</label>
+              <input id="sp-end" type="date" name="end_date">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Create sprint</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

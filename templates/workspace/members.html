@@ -1,0 +1,92 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import avatar %}
+{% block title %}Members · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Members</h1>
+    <p class="lede">Manage people and invitations in {{ current_workspace.name }}.</p>
+  </div>
+</div>
+
+{% if invite_link %}
+<div class="inline-note good mb-3">
+  Invitation link created: <span class="mono" style="word-break: break-all;">{{ invite_link }}</span>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h3>Workspace members</h3><span class="mono xsmall muted">{{ memberships|length }}</span></div>
+    <div class="panel-body flush">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead>
+        <tbody>
+          {% for m in memberships %}
+          <tr>
+            <td>
+              <span class="row-sm">{{ avatar(m.user, 'sm') }}<span class="cell-title">{{ m.user.name }}</span></span>
+            </td>
+            <td class="muted">{{ m.user.email }}</td>
+            <td><span class="badge">{{ role_labels.get(m.role, m.role|replace('_', ' ')|capitalize) }}</span></td>
+            <td class="num">
+              {% if can('workspace.members.manage') and m.user_id != current_user.id and m.role != 'owner' %}
+              <form method="post" action="{{ url_for('workspace.remove_member_route', user_id=m.user_id) }}" data-confirm="Remove {{ m.user.name }} from this workspace?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-ghost btn-sm text-danger">Remove</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if can('workspace.invite') %}
+  <div class="panel">
+    <div class="panel-head"><h3>Invite member</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('workspace.invite_member') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="inv-email">Email</label>
+          <input id="inv-email" type="email" name="email" placeholder="teammate@company.com" required>
+        </div>
+        <div class="field">
+          <label for="inv-role">Role</label>
+          <select id="inv-role" name="role">
+            {% for r in assignable_roles %}
+            <option value="{{ r }}">{{ role_labels.get(r, r|replace('_', ' ')|capitalize) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Send invitation</button>
+        </div>
+      </form>
+      {% if invitations %}
+      <hr>
+      <h4 class="mb-2">Pending invitations</h4>
+      <ul class="subtasks">
+        {% for inv in invitations %}
+        <li class="between">
+          <div class="truncate">
+            <div class="small">{{ inv.email }}</div>
+            <div class="xsmall muted">{{ inv.role|replace('_', ' ')|capitalize }}</div>
+          </div>
+          <form method="post" action="{{ url_for('workspace.revoke_invite', invitation_id=inv.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm text-danger">Revoke</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

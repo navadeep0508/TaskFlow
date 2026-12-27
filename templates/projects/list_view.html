@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header, priority_tag, avatar, empty_state %}
+{% block title %}List · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'list') }}
+
+<div class="panel">
+  <div class="panel-body flush">
+    {% if tasks %}
+    <div class="task-list">
+      {% for task in tasks %}
+      <a class="task-line" href="{{ url_for('project.board', project_id=project.id, task=task.id) }}" data-task-open="{{ task.id }}">
+        <span class="id">{{ task.identifier }}</span>
+        <div class="grow truncate">
+          <div class="tl-title truncate">{{ task.title }}</div>
+          <div class="tl-sub">{{ task.status|replace('_', ' ')|capitalize }}</div>
+        </div>
+        {{ priority_tag(task.priority) }}
+        {% if task.due_date %}
+        <span class="mono xsmall {{ 'text-danger' if task.is_overdue else 'muted' }}">{{ task.due_date.strftime('%b %d') }}</span>
+        {% endif %}
+        {% if task.assignee %}{{ avatar(task.assignee, 'sm') }}{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="panel-body">{{ empty_state('No tasks in this view', 'Add a task from the board or adjust filters.', compact=True) }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import project_header %}
+{% block title %}Settings · {{ project.title }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{{ project_header(project, 'settings') }}
+
+<div class="grid-even">
+  <div class="panel">
+    <div class="panel-head"><h3>Project details</h3></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('project.edit', project_id=project.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="s-title">Title</label>
+          <input id="s-title" type="text" name="title" value="{{ project.title }}" required>
+        </div>
+        <div class="field">
+          <label for="s-desc">Description</label>
+          <textarea id="s-desc" name="description" rows="3">{{ project.description or '' }}</textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="s-status">Status</label>
+            <select id="s-status" name="status">
+              {% for st in PROJECT_STATUSES %}
+              <option value="{{ st }}" {{ 'selected' if project.status == st else '' }}>{{ st|replace('_', ' ')|capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="s-prio">Priority</label>
+            <select id="s-prio" name="priority">
+              {% for pr in PROJECT_PRIORITIES %}
+              <option value="{{ pr }}" {{ 'selected' if project.priority == pr else '' }}>{{ pr|capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="s-color">Color</label>
+            <input id="s-color" type="color" name="color" value="{{ project.color or '#2f6f5e' }}">
+          </div>
+        </div>
+        <div class="field-row mt-3">
+          <div class="field">
+            <label for="s-start">Start date</label>
+            <input id="s-start" type="date" name="start_date" value="{{ project.start_date.isoformat() if project.start_date else '' }}">
+          </div>
+          <div class="field">
+            <label for="s-due">Due date</label>
+            <input id="s-due" type="date" name="due_date" value="{{ project.due_date.isoformat() if project.due_date else '' }}">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h3>Custom fields</h3></div>
+      <div class="panel-body">
+        {% if custom_fields %}
+        <ul class="subtasks mb-3">
+          {% for cf in custom_fields %}
+          <li class="between">
+            <span><strong>{{ cf.name }}</strong> <span class="xsmall muted">({{ cf.field_type }})</span></span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="small muted">No custom fields configured.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if can_manage_project(project) %}
+    <div class="panel">
+      <div class="panel-head"><h3>Danger zone</h3></div>
+      <div class="panel-body">
+        <p class="small muted mb-3">Deleting a project removes its tasks, sprints, and milestones permanently.</p>
+        <form method="post" action="{{ url_for('project.delete', project_id=project.id) }}" data-confirm="Delete project {{ project.title }} permanently?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger">Delete project</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

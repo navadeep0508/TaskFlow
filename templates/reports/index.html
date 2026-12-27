@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+{% from "components/macros.html" import health_badge %}
+{% block title %}Reports · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Reports</h1>
+    <p class="lede">Delivery progress across {{ start.strftime('%b %d, %Y') }} – {{ end.strftime('%b %d, %Y') }}.</p>
+  </div>
+</div>
+
+<div class="panel section">
+  <div class="panel-head"><h3>Project completion</h3></div>
+  <div class="panel-body flush">
+    <table class="table">
+      <thead>
+        <tr><th>Project</th><th>Health</th><th class="num">Done</th><th class="num">Open</th><th class="num">Overdue</th><th class="num">Progress</th></tr>
+      </thead>
+      <tbody>
+        {% for row in project_completion %}
+        <tr>
+          <td><a class="cell-title" href="{{ url_for('project.overview', project_id=row.project.id) }}">{{ row.project.title }}</a></td>
+          <td>{{ health_badge(row.health) }}</td>
+          <td class="num">{{ row.done }}</td>
+          <td class="num">{{ row.open }}</td>
+          <td class="num {{ 'text-danger' if row.overdue else '' }}">{{ row.overdue }}</td>
+          <td class="num">{{ row.progress }}%</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted" style="text-align: center; padding: 32px;">No projects in range.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h3>Overdue tasks</h3><span class="mono xsmall muted">{{ overdue_tasks|length }}</span></div>
+  <div class="panel-body flush">
+    <table class="table">
+      <thead><tr><th>ID</th><th>Task</th><th>Project</th><th>Due</th></tr></thead>
+      <tbody>
+        {% for task in overdue_tasks %}
+        <tr class="is-overdue">
+          <td class="mono muted">{{ task.identifier }}</td>
+          <td class="cell-title">{{ task.title }}</td>
+          <td class="muted">{{ task.project.title if task.project else '' }}</td>
+          <td class="mono xsmall text-danger">{{ task.due_date.strftime('%Y-%m-%d') if task.due_date else '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="muted" style="text-align: center; padding: 24px;">No overdue tasks.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

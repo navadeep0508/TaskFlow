@@ -1,0 +1,20 @@
+{% extends "layouts/base.html" %}
+{% block title %}Invitation · {{ app_name }}{% endblock %}
+{% block shell %}
+<main id="main-content" class="onboard-wrap" style="padding-top: 80px;">
+  <div class="panel">
+    <div class="panel-head"><h3>Workspace invitation</h3></div>
+    <div class="panel-body">
+      <p class="mb-3">You have been invited to join <strong>{{ invitation.workspace.name }}</strong> as <span class="badge">{{ invitation.role|replace('_', ' ')|capitalize }}</span>.</p>
+      <p class="small muted mb-4">Invited email: {{ invitation.email }}</p>
+      <form method="post" action="{{ url_for('onboarding.accept_invitation_page', token=token) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row">
+          <button type="submit" class="btn btn-primary">Accept invitation</button>
+          <a class="btn" href="{{ url_for('dashboard') }}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}
