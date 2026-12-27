@@ -5,6 +5,8 @@ from datetime import timedelta
 def _database_uri() -> str:
     raw = os.getenv("DATABASE_URL", "").strip()
     if not raw:
+        if os.getenv("VERCEL"):
+            return "sqlite:////tmp/taskflow.db"
         return "sqlite:///taskflow.db"
     if raw.startswith("postgres://"):
         raw = "postgresql://" + raw[len("postgres://"):]
@@ -24,8 +26,11 @@ class BaseConfig:
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
-    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", os.path.join("instance", "uploads"))
-    AUTO_CREATE_DB = False
+    UPLOAD_FOLDER = os.getenv(
+        "UPLOAD_FOLDER",
+        "/tmp/uploads" if os.getenv("VERCEL") else os.path.join("instance", "uploads"),
+    )
+    AUTO_CREATE_DB = os.getenv("AUTO_CREATE_DB", "1" if os.getenv("VERCEL") else "0") == "1"
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = None
     RATELIMIT_ENABLED = True

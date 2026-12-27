@@ -72,7 +72,8 @@ WORKSPACE_FREE_ENDPOINTS = {
 
 
 def create_app(config_object=None):
-    app = Flask(__name__, instance_relative_config=True)
+    instance_dir = "/tmp/instance" if os.getenv("VERCEL") else None
+    app = Flask(__name__, instance_relative_config=True, instance_path=instance_dir)
     config = config_object or get_config()
     app.config.from_object(config)
 
