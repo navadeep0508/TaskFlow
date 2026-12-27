@@ -18,7 +18,11 @@ _BATCH_LIMIT = 450  # Stay safely under Firestore's 500-write batch limit
 
 
 def is_firestore_configured(config: dict[str, Any] | None = None) -> bool:
-    """Return True when Firebase Firestore is enabled and credentials are present."""
+    """Return True when Firebase Firestore is enabled and credentials are present.
+
+    Credentials can be provided either as a file path (GOOGLE_APPLICATION_CREDENTIALS)
+    or as a raw service-account JSON string (FIREBASE_SERVICE_ACCOUNT_JSON).
+    """
     enabled = (
         bool(config.get("FIREBASE_ENABLED"))
         if config is not None
@@ -26,21 +30,38 @@ def is_firestore_configured(config: dict[str, Any] | None = None) -> bool:
     )
     if not enabled:
         return False
-    creds = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
     project_id = (
         (config.get("FIREBASE_PROJECT_ID") or "")
         if config is not None
         else os.getenv("FIREBASE_PROJECT_ID", "")
     ).strip()
-    return bool(project_id) and (not creds or os.path.isfile(creds))
+    if not project_id:
+        return False
+    creds_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
+    service_account_json = (
+        (config.get("FIREBASE_SERVICE_ACCOUNT_JSON") or "")
+        if config is not None
+        else os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "")
+    ).strip()
+    if service_account_json:
+        return True
+    if creds_path:
+        return os.path.isfile(creds_path)
+    return False
 
 
 def get_firestore_client(config: dict[str, Any] | None = None):
-    """Initialize and return a Firestore client using firebase-admin."""
+    """Initialize and return a Firestore client using firebase-admin.
+
+    Supports two credential sources:
+    - FIREBASE_SERVICE_ACCOUNT_JSON: raw service-account JSON string (preferred on Vercel)
+    - GOOGLE_APPLICATION_CREDENTIALS: file path to a service-account key JSON
+    """
     if not is_firestore_configured(config):
         raise RuntimeError(
             "Firebase Firestore is not configured. Set FIREBASE_ENABLED=1, "
-            "FIREBASE_PROJECT_ID, and GOOGLE_APPLICATION_CREDENTIALS."
+            "FIREBASE_PROJECT_ID, and FIREBASE_SERVICE_ACCOUNT_JSON "
+            "(or GOOGLE_APPLICATION_CREDENTIALS)."
         )
     try:
         import firebase_admin
@@ -55,10 +76,21 @@ def get_firestore_client(config: dict[str, Any] | None = None):
         if config is not None
         else os.getenv("FIREBASE_PROJECT_ID", "")
     ).strip()
+    service_account_json = (
+        (config.get("FIREBASE_SERVICE_ACCOUNT_JSON") or "")
+        if config is not None
+        else os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "")
+    ).strip()
     creds_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
 
     if not firebase_admin._apps:
-        if creds_path:
+        if service_account_json:
+            import json
+
+            service_account_info = json.loads(service_account_json)
+            cred = credentials.Certificate(service_account_info)
+            firebase_admin.initialize_app(cred, {"projectId": project_id})
+        elif creds_path:
             cred = credentials.Certificate(creds_path)
             firebase_admin.initialize_app(cred, {"projectId": project_id})
         else:

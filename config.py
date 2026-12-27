@@ -62,9 +62,13 @@ class BaseConfig:
     APP_BASE_URL = os.getenv("APP_BASE_URL", "").strip()
 
     # Firebase Cloud Firestore (Standard edition, free Spark plan).
+    # Server-side only: Flask backend authenticates via service account.
+    # Browsers never touch Firestore directly.
     FIREBASE_ENABLED = os.getenv("FIREBASE_ENABLED", "0") == "1"
     FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "").strip()
     FIREBASE_DATABASE_ID = os.getenv("FIREBASE_DATABASE_ID", "(default)").strip()
+    # Raw service-account JSON string (preferred on Vercel) or file path.
+    FIREBASE_SERVICE_ACCOUNT_JSON = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
 
 
 

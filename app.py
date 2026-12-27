@@ -30,6 +30,7 @@ from models import (
     WorkspaceMembership,
 )
 from services.ai_service import AIService
+from services.firebase_db import get_firestore_client, is_firestore_configured
 from services.notification_service import enqueue_due_soon_notifications
 from services.permissions import (
     can_access_project,
@@ -93,6 +94,20 @@ def create_app(config_object=None):
     )
 
     db.init_app(app)
+
+    # Initialize Firebase Admin SDK (server-side only, service account auth).
+    # Browsers never touch Firestore directly; all access goes through Flask.
+    if is_firestore_configured(app.config):
+        try:
+            get_firestore_client(app.config)
+            app.config["FIRESTORE_READY"] = True
+            logger.info("Firebase Firestore initialized (project=%s)", app.config.get("FIREBASE_PROJECT_ID"))
+        except Exception as exc:
+            app.config["FIRESTORE_READY"] = False
+            logger.warning("Firebase Firestore initialization failed: %s", type(exc).__name__)
+    else:
+        app.config["FIRESTORE_READY"] = False
+
     login_manager.init_app(app)
     csrf.init_app(app)
     login_manager.login_view = "auth.login"
@@ -359,10 +374,24 @@ def create_app(config_object=None):
     def healthz():
         try:
             db.session.execute(text("SELECT 1"))
-            return jsonify({"status": "ok", "database": "ok"}), 200
+            db_status = "ok"
         except Exception as exc:
             logger.error("Health check failed: %s", type(exc).__name__)
             return jsonify({"status": "degraded", "database": "unavailable"}), 503
+
+        firebase_status = "not_configured"
+        if app.config.get("FIRESTORE_READY"):
+            firebase_status = "ok"
+        elif app.config.get("FIREBASE_ENABLED"):
+            firebase_status = "configured_not_initialized"
+
+        return jsonify(
+            {
+                "status": "ok",
+                "database": db_status,
+                "firebase": firebase_status,
+            }
+        ), 200
 
     @app.cli.command("init-db")
     def init_db_command():
