@@ -25,7 +25,7 @@
     <div class="field">
       <input type="search" name="q" value="{{ filters.get('q', '') }}" placeholder="Filter tasks">
     </div>
-    <button type="submit" class="btn btn-sm">Apply</button>
+    <button type="submit" class="btn btn-ghost btn-sm">Apply</button>
   </form>
   {% if can('task.create') %}
   <button type="button" class="btn btn-primary btn-sm" data-dialog-open="new-task-dialog">{{ icon('plus', 'icon-sm') }}<span>New task</span></button>

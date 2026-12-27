@@ -57,16 +57,23 @@
         {% if pt.created > max_val.n %}{% set max_val.n = pt.created %}{% endif %}
         {% if pt.completed > max_val.n %}{% set max_val.n = pt.completed %}{% endif %}
       {% endfor %}
-      <div class="bar-chart" role="img" aria-label="14 day created and completed task trend">
-        {% for pt in trend %}
-        <div class="bar-item" title="{{ pt.date }}: {{ pt.completed }} completed, {{ pt.created }} created">
-          <div class="bar-pair">
-            <div class="bar alt" style="height: {{ (pt.created / max_val.n * 100)|round|int }}%;"></div>
-            <div class="bar" style="height: {{ (pt.completed / max_val.n * 100)|round|int }}%;"></div>
-          </div>
-          <span class="bar-label">{{ pt.date[8:10] }}</span>
+      <div class="bar-chart-wrap">
+        <div class="bar-grid" aria-hidden="true">
+          <div class="bar-grid-line"><span>{{ max_val.n }}</span></div>
+          <div class="bar-grid-line"><span>{{ (max_val.n / 2)|round(1) if max_val.n > 1 else '' }}</span></div>
+          <div class="bar-grid-line"><span>0</span></div>
         </div>
-        {% endfor %}
+        <div class="bar-chart" role="img" aria-label="14 day created and completed task trend">
+          {% for pt in trend %}
+          <div class="bar-item" title="{{ pt.date }}: {{ pt.completed }} completed, {{ pt.created }} created">
+            <div class="bar-pair">
+              <div class="bar alt" style="height: {{ (pt.created / max_val.n * 100)|round|int }}%;"></div>
+              <div class="bar" style="height: {{ (pt.completed / max_val.n * 100)|round|int }}%;"></div>
+            </div>
+            <span class="bar-label">{{ pt.date[8:10] }}</span>
+          </div>
+          {% endfor %}
+        </div>
       </div>
     </div>
   </div>

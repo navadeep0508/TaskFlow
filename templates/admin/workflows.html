@@ -9,6 +9,26 @@
   </div>
 </div>
 
+{% if statuses %}
+<div class="panel section">
+  <div class="panel-head">
+    <h3>Status flow</h3>
+    <span class="xsmall muted">{{ statuses|length }} stages</span>
+  </div>
+  <div class="panel-body">
+    <div class="workflow-rail" aria-label="Task workflow progression">
+      {% for st in statuses %}
+      <span class="workflow-step">
+        <span class="dot" style="background: {{ st.color or '#646e69' }};"></span>
+        <span>{{ st.name }}</span>
+      </span>
+      {% if not loop.last %}<span class="workflow-arrow" aria-hidden="true">&#8250;</span>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <div class="panel">
   <div class="panel-head"><h3>Workflow statuses</h3></div>
   <div class="panel-body flush">

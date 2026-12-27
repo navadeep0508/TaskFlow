@@ -25,7 +25,12 @@
           <td class="num">{{ row.done }}</td>
           <td class="num">{{ row.open }}</td>
           <td class="num {{ 'text-danger' if row.overdue else '' }}">{{ row.overdue }}</td>
-          <td class="num">{{ row.progress }}%</td>
+          <td style="min-width: 140px;">
+            <div class="progress-row">
+              <div class="progress-track"><div class="progress-fill" style="width: {{ row.progress }}%;"></div></div>
+              <span class="pct">{{ row.progress }}%</span>
+            </div>
+          </td>
         </tr>
         {% else %}
         <tr><td colspan="6" class="muted" style="text-align: center; padding: 32px;">No projects in range.</td></tr>
