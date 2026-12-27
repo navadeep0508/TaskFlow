@@ -370,6 +370,26 @@ def create_app(config_object=None):
         metrics = workspace_dashboard(g.workspace, current_user, g.membership)
         return render_template("workspace/dashboard.html", **metrics)
 
+    @app.route("/board")
+    def board_redirect():
+        if not current_user.is_authenticated:
+            return redirect(url_for("auth.login", next="/board"))
+        if g.workspace is None:
+            return redirect(url_for("onboarding.index"))
+        from services.project_service import accessible_project_ids
+
+        scope = accessible_project_ids(g.workspace, current_user, g.membership)
+        query = Project.query.filter(
+            Project.workspace_id == g.workspace.id,
+            Project.status != "archived",
+        )
+        if scope is not None:
+            query = query.filter(Project.id.in_(scope)) if scope else query.filter(db.false())
+        project = query.order_by(Project.updated_at.desc(), Project.id.asc()).first()
+        if project is None:
+            return redirect(url_for("project.projects"))
+        return redirect(url_for("project.board", project_id=project.id))
+
     @app.route("/healthz")
     def healthz():
         try:

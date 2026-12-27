@@ -72,6 +72,12 @@ def _fields_from_request():
     return data
 
 
+@task_bp.route("/tasks")
+@login_required
+def tasks_index_redirect():
+    return redirect(url_for("collab.my_tasks"))
+
+
 @task_bp.route("/tasks/create", methods=["POST"])
 @login_required
 def create():

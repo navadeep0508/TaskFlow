@@ -38,6 +38,12 @@ def wants_json():
     return request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
 
+@time_bp.route("/time-tracking")
+@login_required
+def time_tracking_redirect():
+    return redirect(url_for("time.tracker"))
+
+
 @time_bp.route("/time")
 @login_required
 @permission_required("time.log")

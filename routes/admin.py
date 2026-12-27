@@ -22,6 +22,12 @@ from utils.parsing import to_int, valid_color
 admin_bp = Blueprint("admin", __name__)
 
 
+@admin_bp.route("/admin")
+@login_required
+def admin_redirect():
+    return redirect(url_for("admin.permissions"))
+
+
 @admin_bp.route("/admin/permissions")
 @login_required
 @permission_required("workspace.members.manage")

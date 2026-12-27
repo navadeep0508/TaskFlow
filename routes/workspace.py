@@ -42,6 +42,12 @@ def switch_workspace(workspace_id):
     return redirect(url_for("dashboard"))
 
 
+@workspace_bp.route("/settings")
+@login_required
+def settings_redirect():
+    return redirect(url_for("workspace.settings"))
+
+
 @workspace_bp.route("/workspace/settings", methods=["GET", "POST"])
 @login_required
 @permission_required("workspace.settings.manage")
