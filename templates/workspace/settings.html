@@ -52,7 +52,7 @@
         {% for label in labels %}
         <li class="between">
           <span class="row-sm">
-            <span class="dot" style="background: {{ label.color or '#2f6f5e' }};"></span>
+            <span class="dot" style="background: {{ label.color or '#2563eb' }};"></span>
             <span>{{ label.name }}</span>
           </span>
           <form method="post" action="{{ url_for('workspace.delete_label', label_id=label.id) }}">
@@ -69,7 +69,7 @@
       <form method="post" action="{{ url_for('workspace.create_label') }}" class="row-sm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="name" placeholder="New label name" required style="flex: 1;">
-        <input type="color" name="color" value="#2f6f5e" aria-label="Label color">
+        <input type="color" name="color" value="#2563eb" aria-label="Label color">
         <button type="submit" class="btn btn-sm btn-primary">Add</button>
       </form>
     </div>

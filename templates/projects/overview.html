@@ -38,14 +38,14 @@
       <div class="distribution mb-3">
         {% for s in by_status %}
           {% if s.percent > 0 %}
-          <span style="width: {{ s.percent }}%; background: {{ s.color or '#2f6f5e' }};" title="{{ s.name }}: {{ s.count }}"></span>
+          <span style="width: {{ s.percent }}%; background: {{ s.color or '#2563eb' }};" title="{{ s.name }}: {{ s.count }}"></span>
           {% endif %}
         {% endfor %}
       </div>
       <ul class="legend-list">
         {% for s in by_status %}
         <li>
-          <span class="dot" style="background: {{ s.color or '#2f6f5e' }};"></span>
+          <span class="dot" style="background: {{ s.color or '#2563eb' }};"></span>
           <span>{{ s.name }}</span>
           <span class="val">{{ s.count }} ({{ s.percent }}%)</span>
         </li>

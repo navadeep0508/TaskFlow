@@ -55,7 +55,7 @@
   {% set p = item.project if item.project is defined else item %}
   <a class="project-card" href="{{ url_for('project.overview', project_id=p.id) }}">
     <div class="pc-head">
-      <span class="swatch" style="background: {{ p.color or '#2f6f5e' }}"></span>
+      <span class="swatch" style="background: {{ p.color or '#2563eb' }}"></span>
       <span class="pc-key">{{ p.key }}</span>
       <span class="grow"></span>
       {{ health_badge(p.health) }}
