@@ -242,9 +242,22 @@ def create_view():
     return redirect(request.referrer or url_for("collab.search"))
 
 
+def _append_query_string(base_url: str, query_string: str) -> str:
+    """Append an existing query string safely without passing user keys to url_for."""
+    from urllib.parse import parse_qsl, urlencode
+
+    pairs = [(k, v) for k, v in parse_qsl(query_string, keep_blank_values=True) if v != ""]
+    if not pairs:
+        return base_url
+    sep = "&" if "?" in base_url else "?"
+    return f"{base_url}{sep}{urlencode(pairs)}"
+
+
 @collab_bp.route("/views/<int:view_id>/open")
 @login_required
 def open_view(view_id):
+    from urllib.parse import urlencode
+
     workspace, _ = require_workspace()
     view = SavedView.query.filter_by(id=view_id, workspace_id=workspace.id).first_or_404()
     if view.user_id != current_user.id and not view.is_shared:
@@ -252,18 +265,19 @@ def open_view(view_id):
     payload = json_load(view.filters, {}) or {}
     query = payload.get("query", "")
     if view.view_type == "search":
-        return redirect(url_for("collab.search", q=query))
+        base = url_for("collab.search")
+        return redirect(f"{base}?{urlencode({'q': query})}" if query else base)
     if view.view_type == "projects":
-        return redirect(url_for("project.projects", q=query))
+        base = url_for("project.projects")
+        return redirect(f"{base}?{urlencode({'q': query})}" if query else base)
     if view.view_type == "my_tasks":
         return redirect(url_for("collab.my_tasks", tab=payload.get("tab", "assigned")))
     if view.project_id:
         project = db.session.get(Project, view.project_id)
         if project is None or project.workspace_id != workspace.id or not can_access_project(project):
             abort(404)
-        return redirect(url_for(f"project.{view.view_type}", project_id=view.project_id, **dict(
-            item.split("=", 1) for item in query.split("&") if "=" in item
-        )) if query else url_for(f"project.{view.view_type}", project_id=view.project_id))
+        base = url_for(f"project.{view.view_type}", project_id=view.project_id)
+        return redirect(_append_query_string(base, query) if query else base)
     return redirect(url_for("project.projects"))
 
 

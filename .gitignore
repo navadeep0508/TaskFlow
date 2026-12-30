@@ -61,3 +61,5 @@ htmlcov/
 # Alembic
 # Keep migrations folder but ignore temporary files
 *.pyc
+.vercel
+.env*
